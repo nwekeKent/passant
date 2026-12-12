@@ -4,7 +4,31 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>react-tanstack-starter</title>
+    <meta
+      name="description"
+      content="Read chess books with the board following along."
+    />
+    <meta name="theme-color" content="#f6f1e7" />
+    <title>Passant</title>
+    <script>
+      // Apply the saved theme before first paint (mirrors src/lib/theme.ts).
+      (function () {
+        try {
+          var saved =
+            JSON.parse(localStorage.getItem('passant-settings') || '{}')
+              .state || {};
+          var theme = saved.theme || 'light';
+          var dark =
+            theme === 'dark' ||
+            (theme === 'system' &&
+              matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          if (dark) root.classList.add('dark');
+          if (saved.accent && saved.accent !== 'orange')
+            root.setAttribute('data-accent', saved.accent);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
