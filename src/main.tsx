@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 
 import { AppProviders } from './app/providers';
+import { logIsolationStatus } from './lib/isolation';
 import { routeTree } from './routeTree.gen';
 import './index.css';
+
+logIsolationStatus();
 
 const router = createRouter({ routeTree });
 

@@ -60,6 +60,7 @@ Follow the starter's `docs/ARCHITECTURE.md` (top half) for structure, and its Pa
 - **Routes are thin:** a route file only renders a feature page (plus search-param validation). Board position lives in the URL (`?ply=` / `?node=`). Route list in `docs/ARCHITECTURE.md` §4.
 - **Shared chess UI:** `src/components/chess/` (board, mini board, move token, move list, eval bar, variation path, guess prompt), props-only. Never draw a board by hand; use `<Board>` or `<MiniBoard>`.
 - **Global UI state:** `src/store/` (`settings-store.ts`). Don't copy Dexie data into Zustand.
+- **Icons:** Phosphor (`@phosphor-icons/react`), the `*Icon` exports, 18 px, `regular` weight (`fill` only for the active nav item). Not Lucide. See `DESIGN_SYSTEM.md §7`.
 - **Naming:** kebab-case files and folders, named exports, `*-page.tsx` pages, `use-*.ts` hooks, `<feature>Keys` query-key factories.
 - **Imports:** `@/` alias outside the current feature, relative paths inside it.
 - **Formatting:** Prettier (single quotes, semicolons, trailing commas, width 80, Tailwind class sorter).

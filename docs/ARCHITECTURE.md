@@ -314,6 +314,8 @@ Base: **`nwekeKent/react-tanstack-starter`** (Vite, React, TypeScript, TanStack 
 | Worker RPC | `comlink` | For the parser and analysis workers. |
 | PWA | `vite-plugin-pwa` | Precache the shell, fonts and the Stockfish WASM. |
 | E2E | `@playwright/test` | Added on top of the template. |
+| Icons | `@phosphor-icons/react` | Replaces the template's Lucide. See `DESIGN_SYSTEM.md §7`. |
+| Toasts | `sonner` | Restyled with tokens in `components/ui/toaster.tsx`. |
 
 ## 3. Folder layout
 
@@ -467,13 +469,15 @@ type Card = {
   fsrs: import('ts-fsrs').Card;                      // due, stability, difficulty…
   due: number;
 };
+
+type Review = { id: number; cardId: number; grade: 1 | 2 | 3 | 4; reviewedAt: number };
 ```
 
 Migrations go in `lib/db/migrations.ts` with Dexie versioning. Never break an old version: users' books live only here.
 
 ### 5.3 Export / import
 
-`lib/db/export.ts` writes one JSON file (all tables except blobs, plus PGN of every example and game). EPUB blobs are optionally included. Import validates the version and merges by id ranges. This is the user's only backup in v1, so it is tested end to end.
+`lib/db/export.ts` writes one JSON file (all tables except `cache`, and without EPUB blobs; PGN of every example and game comes with the move tree in Phase 1). EPUB blobs are optionally included (X4). `lib/db/import.ts` validates the app id, version and tables, then merges in one transaction: every imported record gets a fresh id and references between them are rewritten, games already present (same `source` + `sourceId`) are reused, and settings are overwritten by key. This is the user's only backup in v1, so it is tested end to end.
 
 ## 6. Chess core
 

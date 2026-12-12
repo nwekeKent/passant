@@ -184,6 +184,10 @@ Keep shadcn's variable names so generated components inherit the theme.
 }
 ```
 
+> **As built:** `src/index.css` follows this block with three changes. (1) The root font size stays at the browser default and `body` gets `text-body` (13.5px), so Tailwind's spacing scale keeps its 4px base (§4); with `html { font-size: 13.5px }` every `p-4` would shrink to 13.5px. (2) The type scale in §3 is defined as `--text-*` tokens (`text-display`, `text-book-title`, `text-book`, `text-title`, `text-body`, `text-meta`, `text-overline`, `text-notation`, `text-data`), plus an `overline` utility. (3) Extra tokens: `--breakpoint-desk: 900px` (the `desk:` variant, §5.3), `--radius-board`, `shadow-board` / `shadow-pop` utilities, and `swatch-*` colours for the accent picker.
+
+> **Muted text is `text-muted-foreground`.** shadcn's `muted` is a fill role, so `text-muted` / `bg-muted` resolve to `raised`. Writing `text-muted` for meta text gives cream on cream (axe catches it at 1.1:1).
+>
 > `--color-accent` (shadcn's hover/selected role) maps to `selection`. The brand orange is `--color-primary`. In components use `bg-primary` / `text-primary` for orange and `bg-accent` for selected fills. Never write hex values in components.
 
 Chessground board colours are set by overriding its CSS (`cg-board` background as an inline SVG of two tokens, or a generated data URI built from `--board-light` / `--board-dark`). Keep that in `src/components/chess/board/board-theme.css`.
@@ -266,7 +270,7 @@ Primitives go in `src/components/ui/` (restyled shadcn), the shell in `src/compo
 Labels are sentence case and verb-first: "Keep reading", "Paste moves", "Save position".
 
 ### NavItem
-Icon (18 px, 1.5 stroke) + label + optional badge. States: idle (`text-dim`), hover (`bg-raised`), active (`bg-selection text-primary font-semibold`, `aria-current="page"`).
+Icon (18 px Phosphor, `regular`; `fill` when active) + label + optional badge. States: idle (`text-dim`), hover (`bg-raised`), active (`bg-selection text-primary font-semibold`, `aria-current="page"`).
 
 ### Card / Panel
 `bg-card border border-line rounded-lg`. Optional header row (title left, meta or link right) separated by a `line-soft` border. Variant `dashed` (`border-dashed border-dash`, no fill) for optional features such as "Connect your games".
@@ -334,7 +338,7 @@ Banner: full-width soft fill of its status colour, 1px border of the colour at 3
 
 ## 7. Iconography
 
-Lucide (ships with the template), 18 px, 1.5 stroke, `currentColor`. Fixed meanings: `house` Home, `rotate-ccw` Study, `grid-2x2` Analysis, `book-open` Books, `tag` Notes. Text glyphs for states: ✓ – … ✗ › ← →. Chess pieces come from chessground's piece set, never from emoji or Unicode in the real app (the mockups use Unicode only as placeholders).
+[Phosphor](https://phosphoricons.com) (`@phosphor-icons/react`, replaces the template's Lucide), 18 px, `currentColor`. Use the `*Icon` exports (`HouseIcon`, not the deprecated `House`). Weight `regular` everywhere; `fill` only for the active nav item, which also gets the `selection` background and a semibold label, so the state never rests on the icon alone. Decorative icons get `aria-hidden`. Fixed meanings: `HouseIcon` Home, `ArrowCounterClockwiseIcon` Study, `SquaresFourIcon` Analysis, `BookOpenIcon` Books, `TagIcon` Notes, `GearIcon` Settings. Text glyphs for states: ✓ – … ✗ › ← →. Chess pieces come from chessground's piece set, never from emoji or Unicode in the real app (the mockups use Unicode only as placeholders).
 
 ## 8. Motion
 

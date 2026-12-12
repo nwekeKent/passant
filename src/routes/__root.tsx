@@ -1,7 +1,14 @@
-import { createRootRoute } from '@tanstack/react-router';
+import { Outlet, createRootRoute } from '@tanstack/react-router';
 
-import { RootLayout } from '@/components/layouts/root-layout';
+import { AppShell } from '@/components/layouts/app-shell';
+import { useStudyDueCount } from '@/features/study';
 
-export const Route = createRootRoute({
-  component: RootLayout,
-});
+function Root() {
+  return (
+    <AppShell studyDue={useStudyDueCount()}>
+      <Outlet />
+    </AppShell>
+  );
+}
+
+export const Route = createRootRoute({ component: Root });
