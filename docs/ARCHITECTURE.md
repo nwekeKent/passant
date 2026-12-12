@@ -261,3 +261,399 @@ Prefer named exports. Default exports are only for files a tool requires
 4. Compose them in `pages/<feature>-page.tsx` and export it from the barrel.
 5. Add `src/routes/<path>.tsx` that renders the page.
 6. Add tests next to the hooks and page.
+
+---
+
+# Passant (app-specific)
+
+Everything above is the starter's general architecture and still applies. This part covers Passant itself. Product intent is in `PRODUCT_SPEC.md`; per-feature behaviour in `FEATURES.md`. Section numbers (§1–§15) below are what the other docs refer to.
+
+## 1. Overview
+
+```
+┌──────────────────────────── Browser ────────────────────────────┐
+│                                                                  │
+│  React UI (TanStack Router)                                      │
+│   Home · Study · Analysis · Books · Notes · Settings             │
+│        │              │                 │                        │
+│        ▼              ▼                 ▼                        │
+│  chess core      notation parser     epub pipeline               │
+│  (chessops,      (tokenize →         (epub.js → chapter text →   │
+│   move tree)      normalise →         parser → clickable moves)  │
+│        │          validate)                │                     │
+│        └───────────┬───────────────────────┘                     │
+│                    ▼                                             │
+│  Dexie / IndexedDB  ← all user data (books, games, notes, cards) │
+│                                                                  │
+│  Web Workers: Stockfish engine · bulk parsing · game analysis    │
+│                                                                  │
+└───────┬──────────────────────┬──────────────────────┬───────────┘
+        │ (optional)           │ (optional)           │ (opt-in, key)
+   Lichess APIs           Chess.com API          LLM provider
+   explorer, cloud eval,  game archives          paste cleanup only
+   tablebase, games,
+   OAuth, studies
+```
+
+There is no backend. Everything runs in the browser; the only network calls are the optional services in §9.
+
+## 2. Stack
+
+Base: **`nwekeKent/react-tanstack-starter`** (Vite, React, TypeScript, TanStack Router, Tailwind v4, shadcn/ui on Base UI, Vitest, Testing Library, Storybook, Husky, lint-staged, commitlint). Keep its tooling.
+
+| Concern | Library | Notes |
+|---|---|---|
+| Board | `chessground` | Lichess's board. GPL-3.0. Styled via `src/components/chess/board/board-theme.css`. |
+| Rules, FEN, SAN, PGN | `chessops` | Lichess's TypeScript rules library. Prefer it over chess.js for PGN parsing with variations and comments. |
+| Engine | `stockfish` (npm, WASM) | **Multi-threaded lite build** (small network, fast to load). Needs cross-origin isolation (§12); falls back to the single-threaded lite build when `crossOriginIsolated` is false. |
+| Local DB | `dexie` + `dexie-react-hooks` | `useLiveQuery` for reactive reads. |
+| Settings | `zustand` + `persist` | Theme, accent, reader font size, engine depth, AI key reference. |
+| Remote data | `@tanstack/react-query` | Already in the template. **Keep it**: Passant does call Lichess, Chess.com and Open Library. |
+| EPUB | `epubjs` | If it misbehaves with Vite, fall back to `jszip` + `DOMParser` (an EPUB is zipped XHTML). |
+| Spaced repetition | `ts-fsrs` | |
+| Worker RPC | `comlink` | For the parser and analysis workers. |
+| PWA | `vite-plugin-pwa` | Precache the shell, fonts and the Stockfish WASM. |
+| E2E | `@playwright/test` | Added on top of the template. |
+
+## 3. Folder layout
+
+Passant follows the starter's conventions above: code is organised **by feature**, routes are thin, pages never fetch, files are kebab-case with named exports, and each feature exposes only its `index.ts`. Chess logic and UI that several features share lives in `lib/` and `components/`, not inside a feature.
+
+```
+src/
+├── main.tsx
+├── app/
+│   └── providers.tsx            QueryClient, theme, toaster, live region
+├── routes/                      thin: each renders a feature page (see §4)
+├── components/
+│   ├── ui/                      shadcn primitives, restyled with tokens
+│   ├── layouts/                 app-shell.tsx, nav-sidebar.tsx, nav-rail.tsx, bottom-tabs.tsx
+│   └── chess/                   shared chess UI (props-only, no data fetching)
+│       ├── board/               board.tsx (chessground), mini-board.tsx, board-theme.css
+│       ├── move-token.tsx
+│       ├── move-list.tsx
+│       ├── eval-bar.tsx
+│       ├── variation-path.tsx
+│       └── guess-prompt.tsx
+├── features/
+│   ├── home/                    pages/home-page.tsx, components/, api/
+│   ├── study/                   pages/study-page.tsx, components/ (grade-buttons…), api/, hooks/
+│   ├── analysis/                pages/ (game-list, game, paste-pgn), components/ (explorer…), api/
+│   ├── books/                   pages/ (shelf, book, reader, paste-moves), components/, api/, hooks/
+│   ├── notes/                   pages/notes-page.tsx, components/ (note-sheet, note-card), api/
+│   ├── games/                   v2: Lichess / Chess.com import, background analysis (api/, hooks/)
+│   └── settings/                pages/settings-page.tsx, components/
+├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-online.ts
+├── lib/                         framework-free, unit-tested
+│   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts
+│   ├── parser/                  tokenize.ts, normalise.ts, validate.ts, parse.ts, parser.worker.ts, fixtures/
+│   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
+│   ├── engine/                  stockfish.worker.ts, uci.ts, engine.ts
+│   ├── study/                   scheduler.ts (ts-fsrs), card-builders.ts
+│   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts
+│   ├── services/
+│   │   ├── queue.ts             serial request queue with back-off
+│   │   ├── lichess/             explorer.ts, cloud-eval.ts, tablebase.ts, games.ts, oauth.ts, studies.ts
+│   │   ├── chesscom/            archives.ts
+│   │   ├── openlibrary/         books.ts, covers.ts
+│   │   └── ai/                  provider.ts, anthropic.ts
+│   ├── query-client.ts
+│   └── utils.ts
+├── store/                       settings-store.ts (Zustand + persist)
+├── types/
+└── test/
+e2e/                             Playwright flows
+```
+
+How the starter's "hooks hold the logic" rule maps onto a local-first app:
+
+- **Dexie is the backend.** A feature's `api/` hooks wrap Dexie (`useLiveQuery` for reads, plain async functions or `useMutation` for writes), exactly where the starter would put server calls. Pages and components never touch Dexie directly.
+- **Remote services** (Lichess, Chess.com, Open Library, AI) are called from `api/` hooks with TanStack Query; the request code lives once in `lib/services/`.
+- **Shared chess UI** in `components/chess/` is props-only, like `components/ui/`: it may import `lib/` and `components/ui/`, never a feature.
+- Features use each other only through their barrels (e.g. `notes` imports `createCardForNote` from `@/features/study`).
+
+Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to the file.
+
+## 4. Routes
+
+| Route | Screen |
+|---|---|
+| `/` | Home |
+| `/study` | Study session (queue for today) |
+| `/study?tag=…` / `?book=…` | Drill a subset (v2) |
+| `/analysis` | Game list |
+| `/analysis/new` | Paste a PGN |
+| `/analysis/$gameId?ply=24` | Game on the board at a ply |
+| `/books` | Shelf |
+| `/books/$bookId` | Book overview: chapters, examples, progress |
+| `/books/$bookId/read/$exampleId?node=…` | Reader at a move-tree node |
+| `/books/$bookId/paste?example=…` | Paste moves into an example |
+| `/notes?tag=…&book=…` | Notes |
+| `/settings` | Settings |
+
+Board position lives in the URL (`ply` or `node`) so back/forward and links work.
+
+## 5. Data model (Dexie)
+
+### 5.1 The position key
+
+Everything that refers to a position uses a **position key**: the FEN's first four fields (placement, side to move, castling, en passant), with the move counters dropped. Two move orders reaching the same position share a key. Implemented once in `lib/chess/position-key.ts` and unit-tested.
+
+### 5.2 Tables
+
+```ts
+// lib/db/schema.ts
+books:     '++id, title, updatedAt'
+chapters:  '++id, bookId, order'
+examples:  '++id, chapterId, bookId, order, page'
+games:     '++id, &[source+sourceId], source, playedAt, *positionKeys'
+notes:     '++id, positionKey, bookId, exampleId, gameId, *tags, updatedAt'
+cards:     '++id, kind, refId, due, positionKey'
+reviews:   '++id, cardId, reviewedAt'
+cache:     'key, expiresAt'          // explorer, cloud eval, tablebase, covers
+settings:  'key'                     // things that must not live in localStorage
+```
+
+```ts
+type Book = {
+  id: number; title: string; author?: string; isbn?: string;
+  format: 'epub' | 'paste';
+  coverBlobId?: number; coverColor: number;          // generated cover
+  epubBlob?: Blob;                                   // stays local
+  progress: { exampleId?: number; nodeId?: string; page?: number; pct: number };
+  createdAt: number; updatedAt: number;
+};
+
+type Chapter = {
+  id: number; bookId: number; order: number; title: string;
+  epubHref?: string;                                 // spine item
+  parseState: 'pending' | 'ready' | 'needs-review';
+  issues: number;                                    // unreadable tokens
+};
+
+type Example = {
+  id: number; chapterId: number; bookId: number; order: number;
+  label?: string;                                    // "Game 12", "Diagram 34"
+  page?: number;
+  start: { fen: string; source: 'initial' | 'fen' | 'setup' | 'continued' | 'masters' };
+  tree: MoveTree;                                    // see 6.2
+  anchors?: TextAnchor[];                            // epub: token span ↔ tree node
+  mastersGameId?: string;                            // v2
+};
+
+type Game = {
+  id: number; source: 'lichess' | 'chesscom' | 'pgn';
+  sourceId: string; pgn: string;
+  headers: Record<string, string>; playedAt?: number;
+  positionKeys: string[];                            // multi-entry index
+  analysis?: { ply: number; before: number; after: number;
+               judgment: 'inaccuracy' | 'mistake' | 'blunder'; best: string }[];
+};
+
+type Note = {
+  id: number; positionKey: string; fen: string;
+  title?: string; body: string;                      // markdown
+  tags: string[];
+  shapes: { orig: string; dest?: string; brush: string }[];
+  bookId?: number; exampleId?: number; nodeId?: string; page?: number;
+  gameId?: number; ply?: number;
+  createdAt: number; updatedAt: number;
+};
+
+type Card = {
+  id: number; kind: 'find-move' | 'recall-note' | 'blunder';
+  refId: number;                                     // note or game id
+  positionKey: string; fen: string; answer?: string; // SAN for find-move
+  fsrs: import('ts-fsrs').Card;                      // due, stability, difficulty…
+  due: number;
+};
+```
+
+Migrations go in `lib/db/migrations.ts` with Dexie versioning. Never break an old version: users' books live only here.
+
+### 5.3 Export / import
+
+`lib/db/export.ts` writes one JSON file (all tables except blobs, plus PGN of every example and game). EPUB blobs are optionally included. Import validates the version and merges by id ranges. This is the user's only backup in v1, so it is tested end to end.
+
+## 6. Chess core
+
+### 6.1 Wrapping chessops
+
+`lib/chess/position.ts` exposes a small API so the rest of the app never touches chessops directly:
+
+```ts
+fromFen(fen): Pos
+play(pos, san): { pos, uci, san } | { error }
+legalMoves(pos): Move[]
+toFen(pos): string
+positionKey(pos): string
+```
+
+### 6.2 Move tree
+
+```ts
+type MoveNode = {
+  id: string;            // stable, e.g. nanoid
+  san: string; uci: string;
+  fenAfter: string;
+  ply: number;
+  nags?: number[];       // !, ?, !?, ±…
+  comment?: string;
+  children: MoveNode[];  // children[0] is the main line
+  source?: 'book' | 'user' | 'ai';
+};
+type MoveTree = { startFen: string; root: MoveNode[] };
+```
+
+Operations (pure, tested): add move (becomes a variation if not the main move), promote variation, delete from node, path to node, main line, `toPgn`, `fromPgn` (via chessops PGN parser, keeping comments and NAGs).
+
+## 7. Notation parser
+
+The core piece Passant builds itself. Lives in `src/lib/parser/`, has no DOM dependencies, and runs in a worker for whole chapters.
+
+### 7.1 Pipeline
+
+```
+raw text
+  → 1. clean      unicode normalise, join hyphenated line breaks, strip soft hyphens
+  → 2. tokenize   move numbers (12. / 12… / 12...), SAN-like tokens, NAGs, ( ) [ ],
+                   results (1-0 ½-½), everything else = prose
+  → 3. normalise  figurines ♘→N, castling 0-0→O-O, "ex f4"→"exf4", "l1."→"11.",
+                   localised piece letters (S/L/T/D → N/B/R/Q for German, C/F/T/D French)
+                   only when the plain reading fails
+  → 4. validate   walk a stack of positions: each candidate move is checked with
+                   chessops against the current position; "(" pushes the position
+                   before the last move, ")" pops
+  → 5. classify   every token gets a status
+  → ParseResult
+```
+
+```ts
+type TokenStatus = 'move' | 'number' | 'nag' | 'prose' | 'skipped' | 'unreadable' | 'waiting';
+type ParsedToken = {
+  text: string; start: number; end: number;     // offsets into the raw text
+  status: TokenStatus;
+  san?: string; nodeId?: string;                // for moves
+  note?: string;                                // "joined 'ex f4'", "page number"
+};
+type ParseResult = { tokens: ParsedToken[]; tree: MoveTree; firstProblem?: number };
+```
+
+### 7.2 Rules that matter
+
+- **Never place an illegal move.** If a token can't be played, it becomes `unreadable` and everything after it in the same line becomes `waiting` until it's fixed.
+- **Move numbers are hints, not truth.** Use them to detect "this is White's move" and to catch skipped moves, but trust legality first.
+- **Page numbers and running heads:** a bare number on its own line, or one that doesn't fit the move-number sequence, is `skipped` with a note.
+- **Prose moves:** inside a sentence, a SAN token that is legal from the current position is a `hint` token (previewable) but doesn't advance the main line unless it's in a move sequence.
+- **Continuation:** the parser takes a starting position (`continue example`, initial, FEN, or set-up board). The EPUB pipeline passes the end of the previous text run of the same example.
+- **Ambiguity:** if `Nd7` could be either knight, it's illegal SAN anyway; but if a damaged token has two plausible fixes, it stays `unreadable` and both fixes are offered.
+
+### 7.3 Fixtures
+
+`src/lib/parser/fixtures/` holds real messy snippets as `name.txt` + `name.expected.json` (token statuses and resulting PGN). Every parser bug fix adds a fixture first. This folder is the most valuable test asset in the repo.
+
+### 7.4 AI fallback (v2)
+
+`lib/services/ai/provider.ts` defines:
+
+```ts
+interface CleanupProvider {
+  suggest(input: { snippet: string; fen: string; problems: ParsedToken[] }):
+    Promise<{ index: number; san: string; reason: string }[]>;
+}
+```
+
+- Called only for tokens marked `unreadable`, only when the user clicks "Fix with AI", and only with that snippet and the FEN, never the whole book.
+- The prompt asks for strict JSON. Each suggestion is run through `validate` (7.1 step 4); illegal ones are discarded before the user sees anything.
+- Suggestions are never auto-applied. Accepted moves get `source: 'ai'` on their tree node.
+- Default implementation: the user's own API key, stored in the `settings` table (not localStorage), sent directly from the browser. For Anthropic's API this needs the `anthropic-dangerous-direct-browser-access: true` header; check the provider's docs at build time. A serverless proxy is a later option.
+
+## 8. EPUB pipeline
+
+1. **Import:** the file is stored as a Blob in `books.epubBlob`. epub.js reads the spine and table of contents; one `Chapter` row per spine item with `parseState: 'pending'`. Cover image extracted if present; otherwise a generated cover.
+2. **Open a chapter (lazy):** extract text runs from the chapter XHTML in reading order. Send them to the parser worker with example context.
+3. **Find examples:** headings, "Game N", "Example N", PGN-style headers (players, event, year) and a move sequence restarting at `1.` start a new example. A diagram image or caption becomes a `TextAnchor` of type `diagram`.
+4. **Render:** the reader renders the chapter's own XHTML in a sandboxed container, styled with Passant's reader CSS (serif, `paper` ground, adjustable size). Each move token is wrapped in a `<button class="mv" data-node="…">` at its offsets. Variation blocks get the `variation` style.
+5. **Cache:** the resulting anchors and trees are saved on `examples`, so a chapter is parsed only once; `issues` counts unreadable tokens for the shelf's "6 moves need a look".
+6. **Starting positions:** an example whose first move doesn't follow from the initial position or the previous example is flagged "needs a start". The user picks one (FEN, set up, or masters lookup in v2), and the chapter re-parses.
+
+EPUB books often render figurines as images or a custom font. Step 2 maps known figurine glyphs and `<img alt="N">`-style images to letters before parsing.
+
+## 9. External services
+
+All optional. Each has a client in `lib/services/` that goes through `lib/services/queue.ts`: **one request at a time per host**, and on HTTP 429 wait 60 s before the next (Lichess's published guidance). Responses that don't change are cached in the `cache` table.
+
+| Service | Host | Used for | Auth | Cache |
+|---|---|---|---|---|
+| Lichess masters explorer | `explorer.lichess.ovh` | Masters stats; find the game behind a snippet | Check current docs: explorer may require a Lichess token | 30 days |
+| Lichess explorer (lichess db, player) | `explorer.lichess.ovh` | Opening stats; your own games | as above | 7 days |
+| Lichess cloud eval | `lichess.org/api/cloud-eval` | Instant evals for known positions | none | 7 days |
+| Lichess tablebase | `tablebase.lichess.ovh` | ≤7-piece verdicts | none | forever |
+| Lichess games | `lichess.org/api/games/user/{name}` | Import (NDJSON stream, `since=` for incremental sync) | optional OAuth | n/a |
+| Lichess OAuth | `lichess.org/oauth` | Log in (PKCE, no client secret) | — | — |
+| Lichess studies | `lichess.org/api/study/…/import-pgn` | Export a chapter to a study (v2) | OAuth | — |
+| Chess.com | `api.chess.com/pub/player/{u}/games/archives` | Import, month by month | none | per month |
+| Open Library | `openlibrary.org`, `covers.openlibrary.org` | Book metadata and covers by ISBN (covers fetched as Blobs, see §12) | none | forever |
+| LLM provider | e.g. `api.anthropic.com` | Paste cleanup (v2) | user's key | none |
+
+No other hosts. No analytics, no fonts or scripts from CDNs. Every client handles "offline" and "rate-limited" states explicitly and the UI says which feature is unavailable.
+
+## 10. Engine
+
+- `lib/engine/stockfish.worker.ts` loads Stockfish and speaks UCI. `lib/engine/engine.ts` exposes (and `hooks/use-engine.ts` wraps for React) `analyse(fen, { depth | movetime, multiPv }) → AsyncIterable<Info>` and `stop()`.
+- **Build selection:** if `self.crossOriginIsolated` is true, load the multi-threaded lite build; otherwise load the single-threaded lite build and show "Engine running on 1 thread" in Settings. Both builds are lazy-loaded on first use.
+- **Threads and memory:** `Threads = clamp(navigator.hardwareConcurrency - 1, 1, 4)` for interactive analysis (user-adjustable in Settings, max `hardwareConcurrency`); background jobs use 1 thread so the UI stays smooth. `Hash = 64` MB by default (32 MB on devices reporting under 4 GB via `navigator.deviceMemory`).
+- One engine instance, reused. A new request cancels the previous one (`stop`, wait for `bestmove`, then `position` + `go`).
+- **Lookup order:** cloud eval (if online and the position is there) → local Stockfish.
+- **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) and game analysis for blunders (depth 16). These go through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
+- Engine output never renders unless the user has turned the engine on for that screen.
+
+## 11. Study (FSRS)
+
+- `lib/study/scheduler.ts` wraps `ts-fsrs` with default parameters; desired retention 0.9.
+- Card builders: saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; (v2) each blunder creates a `blunder` card.
+- A session takes cards with `due <= now`, ordered by due date, capped at a daily limit from settings.
+- `find-move` grading: the engine's best move or the stored answer counts; any move within 0.3 pawns of the best (when the engine is available) also counts, so the app trains judgement rather than one exact move. The user still grades Again / Hard / Good / Easy.
+
+## 12. PWA, hosting and headers
+
+- `vite-plugin-pwa` precaches the shell, fonts, the Stockfish WASM, and route chunks. Book blobs and user data are already local.
+- Update flow: "Update ready — reload" toast; never reload mid-session.
+- Hosting: any static host (Vercel, Netlify, Cloudflare Pages) with an SPA fallback.
+- **Cross-origin isolation (required for the multi-threaded engine).** Multi-threaded WASM needs `SharedArrayBuffer`, which browsers only enable on cross-origin-isolated pages. Every response the app serves carries:
+
+  ```
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  ```
+
+  Set them in three places: Vite `server.headers` and `preview.headers` (dev and `pnpm preview`), Storybook's dev server, and the host config (`vercel.json` headers, or a `_headers` file for Netlify / Cloudflare Pages). **GitHub Pages can't set headers**, so it isn't a supported host.
+
+  What isolation changes, and how Passant handles it:
+  - **Cross-origin images** without a `Cross-Origin-Resource-Policy` header are blocked. Open Library covers are fetched with `fetch()` (CORS) into Blobs, stored in Dexie, and shown from `blob:` URLs. If the CORS fetch fails, the generated cover is used.
+  - **JSON APIs** (Lichess, Chess.com, Open Library, AI) are CORS requests and are unaffected.
+  - **OAuth popups** lose `window.opener` under `COOP: same-origin`, so Lichess login uses a full-page redirect (PKCE redirect flow), not a popup.
+  - **Fonts, WASM and scripts** are all self-hosted, so they're same-origin.
+  - The app checks `crossOriginIsolated` at startup; if the headers are missing (a misconfigured host), it logs a warning and the engine falls back to one thread rather than breaking.
+
+## 13. Testing
+
+| Layer | Tool | What |
+|---|---|---|
+| Pure logic | Vitest | position key, move tree, PGN round-trip, parser fixtures, FSRS wrapper, service response parsing, export/import |
+| Components | Storybook + Testing Library + a11y addon | Every component in both themes; MoveToken in every state |
+| Flows | Playwright | Open sample chapter → click moves → guess → save note → review it; paste messy text → fix → add; PGN paste in Analysis; export/import round-trip |
+| Offline | Playwright with network disabled | Reader, Notes and Study work |
+
+CI (GitHub Actions): lint, type-check, unit, Storybook tests, Playwright on every push.
+
+## 14. Performance budgets
+
+- Initial JS under 200 KB gzipped (routes are code-split; Stockfish and epub.js load on first use).
+- Move click → board updated under 50 ms.
+- Chapter parse in the worker under 1 s for a typical chapter (~2,000 moves).
+- Dexie queries for a position's notes under 10 ms (indexed on `positionKey`).
+
+## 15. Licensing
+
+chessground is GPL-3.0, so Passant is **GPL-3.0**. Lichess's databases (puzzles, games) are CC0. Third-party book content is never committed to the repo or shipped in the demo; the sample chapter uses public-domain games only, with annotations written for the project.

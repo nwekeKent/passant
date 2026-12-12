@@ -1,0 +1,287 @@
+# Passant — Features and Acceptance Criteria
+
+Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. IDs are referenced from `ROADMAP.md` and commit messages (`feat(books): B3 clickable moves`).
+
+---
+
+## Home
+
+### H1 · Home screen — v1
+**Behaviour**
+- Shows, in order: Continue reading (most recently read example), Study due today, Recently saved notes, and the optional "Connect your games" card.
+- Continue reading shows a MiniBoard of the exact position, book, chapter, example, the move (`6.Be3`), the page, and a progress bar. "Keep reading" opens the reader at that node.
+- Study due shows the count, an estimated time (≈ 45 s per card), and a breakdown by source.
+- **Empty state** (no books, no notes): three start cards — Open an EPUB, Paste moves, Try the sample chapter.
+
+**Acceptance**
+- [ ] With no data, the empty state appears and each card leads to its flow.
+- [ ] After reading to a move and closing the tab, Home reopens at exactly that move.
+- [ ] The due count matches the Study queue.
+- [ ] "Connect your games" disappears once any account is connected.
+
+---
+
+## Books
+
+### B1 · Shelf — v1
+**Behaviour**
+- Grid of books (cover, title, format, progress), a Continue reading hero, and a drop zone.
+- Generated cover when the book has none.
+- Per-book menu: rename, set ISBN (fetches cover and metadata from Open Library when online), delete (with confirmation and an "export first" link).
+
+**Acceptance**
+- [ ] Dropping an `.epub` anywhere on the shelf starts an import.
+- [ ] Deleting a book removes its chapters, examples, and cards, but keeps notes (they become "from a deleted book").
+- [ ] Works offline; Open Library lookups are skipped with a quiet note.
+
+### B2 · EPUB import — v1
+**Behaviour**
+- Stores the file locally, reads the table of contents, creates chapters as `pending`.
+- Chapters are parsed when first opened (in a worker). The shelf shows per-chapter state: Ready (n moves), Reading, n moves need a look, On open.
+
+**Acceptance**
+- [ ] A 300-page EPUB imports (TOC visible) in under 3 s; the first chapter opens in under 1 s after that.
+- [ ] DRM-protected EPUBs fail with a clear message, not a crash.
+- [ ] Re-importing the same file asks whether to replace or keep both.
+
+### B3 · Reader — v1
+**Behaviour**
+- Focus-mode layout: icon rail, book text in a serif `paper` column, board on the right.
+- Every recognised move in the text is a MoveToken button. Clicking it puts the board at that position.
+- MoveToken states as in `DESIGN_SYSTEM.md §6`: current, played, ahead, variation, unreadable, hint.
+- Moves mentioned in prose ("f3, Qd2") are `hint` tokens: hovering or focusing previews them on the board with arrows; they don't move the main line.
+- Reader font size adjustable (14–20 px); progress saved continuously (example, node, page).
+
+**Acceptance**
+- [ ] Clicking any move updates the board in under 50 ms.
+- [ ] Unreadable tokens are visible and clickable, never hidden; clicking one opens the fix popover (type the move, or pick a suggested fix).
+- [ ] Fixing a token re-validates the rest of that example and updates statuses.
+- [ ] Reopening the book returns to the same node and scroll position.
+
+### B4 · Variations and move navigation — v1
+**Behaviour**
+- Clicking a move inside a variation enters it; the VariationPath shows "Main line › 6…e6 (variation)" and a "Back to main line" button returns to the move where the variation branched.
+- Keyboard: ← / → previous/next move in the current line; ↓ enter the first variation at this move; ↑ leave the variation; Home / End start/end of the example.
+- Playing your own move on the board that isn't in the book adds a user variation (shown with a "yours" marker), never altering the book's tree.
+
+**Acceptance**
+- [ ] Nested variations (two levels) can be entered and left with the keyboard alone.
+- [ ] "Back to main line" always lands on the branching move.
+- [ ] User variations are saved and can be deleted; book moves cannot be deleted from the reader.
+
+### B5 · Guess the move — v1
+**Behaviour**
+- A toggle in the reader header (and keyboard `G`). When on, the next book move shows as `6…?` and the GuessPrompt asks "What does Black play?".
+- The user plays a move on the board. Correct: ✓ "That's the book move", the token reveals, board continues. Wrong: the user's move shows briefly, then "The book plays 6…e5" with an option to see the engine's view of their move (if the engine is on).
+- "Reveal" skips the guess. Guess-the-move applies to main-line moves only.
+- Session score is shown discreetly ("7 of 10 this chapter"); no points or streaks.
+
+**Acceptance**
+- [ ] With guess on, the next move's text is not visible anywhere on screen (book text, move list, engine).
+- [ ] Wrong guesses never change the book's tree.
+- [ ] The toggle state is remembered per book.
+
+### B6 · Paste moves — v1
+**Behaviour**
+Three steps on one screen (see `Paste.dc.html`):
+1. **Paste** text into a box; choose a start: *Continue this example* (default when opened from the reader), *New example from move 1*, or *FEN / set up the board*.
+2. **Check what was read:** a StatusRow per move pair. ✓ read (with notes like "joined 'ex f4'"), – skipped ("looks like a page number"), ✗ can't read, … waiting on an earlier problem. Variations listed indented.
+3. **Preview and add:** board at the last readable move, destination (book › example), page (auto-filled if a page number was detected), "Add n moves and keep reading".
+
+**Acceptance**
+- [ ] Every fixture in `src/lib/parser/fixtures/` produces its expected statuses and PGN.
+- [ ] Nothing illegal is ever added; unreadable tokens block only the moves after them.
+- [ ] Adding to an existing example appends at the current node, or as a variation if the first pasted move differs from the existing next move.
+- [ ] A user can fix an unreadable token by typing it, and the rest re-validates instantly.
+
+### B7 · Starting positions — v1
+**Behaviour**
+- Options everywhere a start is chosen: from move 1, paste FEN (validated), set up the board (chessground editor mode with side to move and castling toggles), continue the current example.
+- (v2) "Find this game": look up the position after the first few moves in the Lichess masters database and offer matching games.
+
+**Acceptance**
+- [ ] An invalid FEN shows the exact problem ("two white kings").
+- [ ] The board editor can't produce an illegal position (e.g. side not to move in check).
+
+### B8 · AI cleanup — v2
+**Behaviour**
+- When the paste or reader has unreadable tokens and an AI key is set, a "Fix n with AI" button appears. It sends only the snippet and current FEN.
+- Results show as AISuggestion cards: original struck through, suggested move, "legal here ✓", one-line reason, Accept / Type it myself.
+
+**Acceptance**
+- [ ] Without a key, the button reads "Add an AI key in Settings to fix these automatically" and everything else works.
+- [ ] Illegal suggestions are filtered out before display.
+- [ ] Nothing is applied without Accept. Accepted moves are marked `source: 'ai'`.
+- [ ] Network failure shows a retry, never a spinner that never ends.
+
+### B9 · Diagram check — v2
+When a diagram in the book can be read (image alt text, chess font, or a FEN under it), compare it with the board at that point: "Matches the board" (`ok`) or "Doesn't match — the book's diagram has a pawn on e5" with an option to jump to the diagram's position.
+
+### B10 · Author vs engine — v2
+After an example is opened, a background low-depth scan of the main line flags moves where the evaluation swings by more than 1.0 pawn against the book's annotation. The flag is invisible until the user reaches that move. Copy always says "engine disagrees", never "the author is wrong".
+
+### B11 · Find the game — v2
+From a snippet's position, query the masters explorer for top games; if the user picks one, import the full game as the example's main line and keep the book's annotations attached.
+
+---
+
+## Notes
+
+### N1 · Save a position — v1
+**Behaviour**
+- "Save position" (header button or `S`) on any board screen opens a side sheet: title, body (markdown), tags (autocomplete from existing), arrows/highlights from the board, and an optional "Make a practice card" toggle (on by default).
+- The note stores the position key, FEN, and its source (book, example, node, page, or game and ply).
+
+**Acceptance**
+- [ ] A note saved in a book appears when the same position is reached in Analysis or another book, with its source shown.
+- [ ] Arrows drawn before saving are restored when the note is opened.
+- [ ] Notes can be edited and deleted; deleting also deletes its card after confirmation.
+
+### N2 · Notes screen — v1
+**Behaviour**
+- Sidebar: tags with counts; source filter (books, games, Analysis).
+- Grid of note cards (MiniBoard, title, excerpt, tags). Clicking opens the note at its source.
+- "Drill these n" creates a Study session filtered to the current view (v2: S3).
+
+**Acceptance**
+- [ ] Filters combine (tag + book).
+- [ ] Tag rename and merge update every note.
+
+### N3 · Search — v2
+Search box over note titles, bodies, tags, book titles; a FEN or position key typed in finds notes for that position.
+
+---
+
+## Study
+
+### S1 · Study session — v1
+**Behaviour**
+- Shows due cards one at a time. Board at the card's position, orientation from the side to move.
+- `find-move`: the user plays a move. Correct: ✓ and the explanation (note body, book source). Wrong: the move is marked `sq-mistake`, the correct move is shown, then the explanation.
+- `recall-note`: the position and the note's title; "Show note" reveals the body.
+- After the answer: GradeButtons (Again / Hard / Good / Easy, keys 1–4) with next intervals.
+- Progress at the top ("6 / 14"); "End session" any time.
+
+**Acceptance**
+- [ ] The answer and explanation are not visible before the user answers or reveals.
+- [ ] Grading updates the card with ts-fsrs and the next due date matches the button's interval.
+- [ ] Sessions work offline.
+- [ ] A card can be opened at its source from the explanation panel.
+
+### S2 · Card creation — v1
+- Saving a note with the "practice card" toggle creates one card. If the note's position has a following book move (or the user marks one), it's a `find-move` card; otherwise `recall-note`.
+- Cards are deduplicated by position key + answer.
+
+### S3 · Drills by tag or book — v2
+`/study?tag=…` or `?book=…` runs a session over those cards regardless of due date, without changing their schedule unless the user opts in.
+
+### S4 · Your own blunders — v2
+Each blunder found by G3 becomes a `blunder` card: position before your move, find a better one. "Seen 3×" when the same position key recurs across games.
+
+---
+
+## Analysis
+
+### A1 · Paste a PGN — v1
+**Behaviour**
+- `/analysis/new`: a box that accepts a full PGN (headers, comments, variations, NAGs), multiple games, or bare moves.
+- Multiple games: a list to pick from, with "Import all".
+- Saved as `games` with `source: 'pgn'`.
+
+**Acceptance**
+- [ ] PGN with comments, NAGs and nested variations round-trips (import → export) without loss.
+- [ ] Malformed PGN shows the line and the problem.
+
+### A2 · Game on the board — v1
+**Behaviour**
+- Board, eval bar (hidden until the engine is on), move list with variations, notes for the current position, and the explorer strip (v2).
+- The user can add variations; the original game's moves are kept as the main line.
+- "Open in Lichess" opens the game in Lichess's analysis board (via the import URL or the game's Lichess id).
+
+**Acceptance**
+- [ ] Keyboard navigation as in B4.
+- [ ] Notes for the current position (from any source) appear in the side panel.
+
+### A3 · Opening explorer — v2
+Tabs: Masters, Lichess, My games. Moves with game counts, W/D/L bars (white, grey, dark — each segment also labelled with its percentage), average rating. "My games" is computed locally from the `positionKeys` index. Offline: Masters and Lichess tabs say "needs a connection"; My games still works.
+
+---
+
+## Your games (optional)
+
+### G1 · Lichess import — v2
+OAuth with PKCE ("Connect Lichess"), or username only for public games. Streams NDJSON; stores `sourceId`; incremental sync uses `since` = latest `playedAt`. Shows progress and can be cancelled.
+
+### G2 · Chess.com import — v2
+Username only. Fetches the archive list, then each month in sequence (never in parallel). Incremental: only months after the latest imported month, plus re-fetch of the current month.
+
+### G3 · Background game analysis — v2
+Queue in a worker: for each game, use Lichess's own evals if present, otherwise Stockfish at depth 16. Marks inaccuracies / mistakes / blunders by eval loss (thresholds 0.5 / 1.0 / 2.0 pawns, capped for decided positions). Pausable; resumes after a reload.
+
+---
+
+## Engine
+
+### E1 · Engine on demand — v1
+**Behaviour**
+- "Show engine" on any board screen. Off by default everywhere. While guess-the-move is on, the engine stays off until the guess is made.
+- Shows eval, depth, and top 2 lines in mono; lines are clickable to preview.
+- Uses cloud eval when available, otherwise local Stockfish.
+
+**Acceptance**
+- [ ] In the production build, `crossOriginIsolated` is true and the engine reports more than one thread; with the headers removed, it still works on one thread.
+- [ ] Turning the engine off stops computation (CPU drops).
+- [ ] Moving to a new position cancels the old analysis within 100 ms.
+- [ ] Works offline with local Stockfish.
+
+### E2 · Play it out — v2
+"Play from here" against Stockfish at a chosen strength. The game is saved as a user variation on that node.
+
+### E3 · Tablebase — v2
+With ≤7 pieces and online, show the tablebase verdict ("Draw", "White wins in 23") and best moves, labelled as tablebase, not engine.
+
+---
+
+## App-wide
+
+### X1 · Sample chapter — v1
+A built-in book with one chapter: two or three public-domain games (pre-1929 games, annotated in original text written for Passant). Opens in one click from the empty Home. Can be removed from the shelf and restored from Settings.
+
+### X2 · Themes — v1
+Light (cream), Dark, System. Accent choice (§2.5 of the design system). Applies instantly, persisted.
+
+### X3 · Settings — v1
+Sections: Appearance (theme, accent, reader font size, board coordinates on/off, piece animation), Engine (depth, lines, threads, and whether multi-threading is active), Study (daily limit, retention), Accounts (Lichess, Chess.com — v2), AI (provider, key — v2), Data (export, import, delete everything), About (version, licences, GPL source link).
+
+### X4 · Export and import — v1
+- Export: one JSON file of all data plus PGNs; option to include EPUB files.
+- Import: validates the file, shows what will be added, merges.
+- Delete everything: double confirmation, suggests export first.
+
+**Acceptance**
+- [ ] Export → delete everything → import restores books, examples, notes, cards and review history exactly.
+
+### X5 · Offline and install — v1
+- Installable; after first load, Home, Books (reader and paste), Notes, Study and Analysis (PGN + local engine) work with no network.
+- Network-only features (explorer, imports, AI, Open Library) show a clear "needs a connection" state.
+
+### X6 · Phone layout — v1
+- Bottom tab bar with all five tabs.
+- Study fully usable on a phone. Reader: board pinned on top, text scrolls beneath. Paste and Analysis usable but optimised for desktop.
+
+### L1 · Export a chapter to a Lichess study — v2
+With Lichess connected, export a book chapter (its examples as study chapters, with your notes as comments and your arrows as shapes) to a new or existing Lichess study, so it can be reviewed in the Lichess app. Book prose is not exported, only moves, your notes and the page references.
+
+---
+
+## Later
+
+- Open PDFs directly (PDF.js text layer → same parser).
+- Diagram photo → position.
+- Outdated-theory flags (book move vs current master statistics).
+- Themed Lichess puzzles after a chapter.
+- Repertoire builder and drills.
+- Plain-language explanations of mistakes, written from engine lines.
+- Stats: accuracy by phase, results by opening.
+- Master-game search by player and event (TWIC, indexed locally).
+- Sync between devices.
