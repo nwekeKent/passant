@@ -1,0 +1,81 @@
+import { SCHEMA_VERSION } from './migrations';
+import type { PassantDB } from './schema';
+import type {
+  Book,
+  Card,
+  Chapter,
+  Example,
+  Game,
+  Note,
+  Review,
+  SettingEntry,
+} from './types';
+
+export const EXPORT_APP_ID = 'passant';
+
+/** A stored book without its EPUB blob (blobs are optional, added in X4). */
+export type ExportedBook = Omit<Book, 'epubBlob'>;
+
+export type ExportFile = {
+  app: typeof EXPORT_APP_ID;
+  schemaVersion: number;
+  exportedAt: number;
+  tables: {
+    books: ExportedBook[];
+    chapters: Chapter[];
+    examples: Example[];
+    games: Game[];
+    notes: Note[];
+    cards: Card[];
+    reviews: Review[];
+    settings: SettingEntry[];
+  };
+};
+
+export type ExportTable = keyof ExportFile['tables'];
+
+export const EXPORT_TABLES: readonly ExportTable[] = [
+  'books',
+  'chapters',
+  'examples',
+  'games',
+  'notes',
+  'cards',
+  'reviews',
+  'settings',
+];
+
+/**
+ * Everything the user owns, as one JSON-safe object. The cache table is left
+ * out: it only holds remote responses that can be fetched again.
+ */
+export async function exportData(
+  db: PassantDB,
+  now: number = Date.now(),
+): Promise<ExportFile> {
+  return db.transaction('r', EXPORT_TABLES, async () => {
+    const books = (await db.books.toArray()).map(
+      ({ epubBlob: _blob, ...book }) => book,
+    );
+    return {
+      app: EXPORT_APP_ID,
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: now,
+      tables: {
+        books,
+        chapters: await db.chapters.toArray(),
+        examples: await db.examples.toArray(),
+        games: await db.games.toArray(),
+        notes: await db.notes.toArray(),
+        cards: await db.cards.toArray(),
+        reviews: await db.reviews.toArray(),
+        settings: await db.settings.toArray(),
+      },
+    };
+  });
+}
+
+export function exportFileName(now: number = Date.now()): string {
+  const day = new Date(now).toISOString().slice(0, 10);
+  return `passant-export-${day}.json`;
+}
