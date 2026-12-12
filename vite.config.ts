@@ -14,8 +14,17 @@ const dirname =
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
+// Cross-origin isolation for multi-threaded Stockfish (ARCHITECTURE.md §12).
+// Every response needs these: dev, preview, Storybook and the host.
+const isolationHeaders = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
+
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
+  server: { headers: isolationHeaders },
+  preview: { headers: isolationHeaders },
   resolve: {
     alias: {
       '@': path.resolve(dirname, 'src'),
