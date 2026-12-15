@@ -1,0 +1,14 @@
+{
+  "pgn": "6. Be3 e5 7. Nb3 Be6 8. f3",
+  "start": {
+    "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+    "source": "continued"
+  },
+  "other": [
+    ["86", "skipped"],
+    ["THE", "skipped"],
+    ["ENGLISH", "skipped"],
+    ["ATTACK", "skipped"]
+  ],
+  "pages": [86]
+}

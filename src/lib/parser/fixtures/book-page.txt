@@ -1,0 +1,12 @@
+Game 3
+1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be3
+The starting point of the English Attack. White
+intends f3 and Qd2, followed by g4.
+6...e5
+Black can also play 6...e6 7.f3 b5 8.Qd2 Nbd7 with a
+Scheveningen structure, or 6...Ng4 at once.
+7.Nb3 Be6 8.f3 Be7 9.Qd2 0-0 10.0-0-0 Nbd7 (10...a5!?
+is sharper: 11.a4 Nc6 is unclear) 11.g4 b5 12.g5 b4
+13
+13.Ne2 Ne8 14.f4 a5 15.f5 a4!
+with mutual attacks.

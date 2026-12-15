@@ -1,0 +1,11 @@
+{
+  "pgn": "6. Be3 { White plans f3, Qd2 and long castling. } 6... e5 7. Nb3",
+  "start": {
+    "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+    "source": "continued"
+  },
+  "other": [
+    ["f3", "hint"],
+    ["Qd2", "hint"]
+  ]
+}

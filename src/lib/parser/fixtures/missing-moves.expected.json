@@ -1,0 +1,9 @@
+{
+  "pgn": "1. e4 e5 2. Nf3 Nc6",
+  "other": [
+    ["d3", "unreadable"],
+    ["d6", "waiting"],
+    ["c3", "waiting"]
+  ],
+  "notes": ["this is numbered 5, but move 3 comes next"]
+}
