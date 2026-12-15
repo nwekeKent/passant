@@ -1,6 +1,14 @@
 import { nanoid } from 'nanoid';
 
-import { fromFen, play, playUci, plyOf, START_FEN, toFen } from './position';
+import {
+  fromFen,
+  play,
+  playUci,
+  plyOf,
+  START_FEN,
+  toFen,
+  type Pos,
+} from './position';
 
 export type MoveSource = 'book' | 'user' | 'ai';
 
@@ -106,6 +114,22 @@ export type AddMoveResult =
   | { tree: MoveTree; nodeId: string; added: boolean }
   | { error: string };
 
+/** A node for a move that has just been played. */
+export function createNode(
+  { san, uci, pos }: { san: string; uci: string; pos: Pos },
+  source?: MoveSource,
+): MoveNode {
+  return {
+    id: nanoid(10),
+    san,
+    uci,
+    fenAfter: toFen(pos),
+    ply: plyOf(pos),
+    children: [],
+    ...(source && { source }),
+  };
+}
+
 /**
  * Add a move (SAN or UCI) after `parentId`. A move that's already there is
  * reused; a different one becomes a variation. Illegal moves are refused.
@@ -127,15 +151,7 @@ export function addMove(
   const existing = siblings.find((n) => n.uci === played.uci);
   if (existing) return { tree, nodeId: existing.id, added: false };
 
-  const node: MoveNode = {
-    id: nanoid(10),
-    san: played.san,
-    uci: played.uci,
-    fenAfter: toFen(played.pos),
-    ply: plyOf(played.pos),
-    children: [],
-    ...(source && { source }),
-  };
+  const node = createNode(played, source);
   return {
     tree: withChildren(tree, parentId, (children) => [...children, node]),
     nodeId: node.id,

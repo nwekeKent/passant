@@ -1,10 +1,6 @@
 import {
-  addMove,
+  createNode,
   createTree,
-  fenAt,
-  getNode,
-  pathTo,
-  promoteVariation,
   type MoveNode,
   type MoveTree,
   type NodeId,
@@ -82,6 +78,12 @@ class Walker {
   private brackets: boolean[] = [];
   private comment: { text: string; end: number } = { text: '', end: 0 };
   private positions = new Map<NodeId, Pos>();
+  /**
+   * Every node and the move before it. The tree is ours until it's handed
+   * over, so it grows in place: copying it for each move would make long
+   * texts slow.
+   */
+  private nodes = new Map<string, { node: MoveNode; parent: NodeId }>();
 
   constructor(
     lexemes: Lexeme[],
@@ -118,7 +120,7 @@ class Walker {
   private position(id: NodeId): Pos {
     let pos = this.positions.get(id);
     if (!pos) {
-      pos = fromFen(fenAt(this.tree, id));
+      pos = fromFen(this.node(id)?.fenAfter ?? this.tree.startFen);
       this.positions.set(id, pos);
     }
     return pos;
@@ -134,17 +136,25 @@ class Walker {
   }
 
   private edit(id: NodeId, change: (node: MoveNode) => void) {
-    const node = getNode(this.tree, id);
+    const node = this.node(id);
     if (node) change(node);
+  }
+
+  private node(id: NodeId): MoveNode | undefined {
+    return id === null ? undefined : this.nodes.get(id)?.node;
+  }
+
+  private before(id: NodeId): NodeId {
+    return id === null ? null : (this.nodes.get(id)?.parent ?? null);
   }
 
   /** The move on the current line that the numbered one is an option to. */
   private ancestorBefore(frame: Frame, ply: number): NodeId | undefined {
-    const path = pathTo(this.tree, frame.at);
-    for (const id of [null, ...path.map((n) => n.id)]) {
-      if (this.nextPly(id) === ply) return id;
+    for (let id = frame.at; ; id = this.before(id)) {
+      const next = this.nextPly(id);
+      if (next === ply) return id;
+      if (id === null || next < ply) return undefined;
     }
-    return undefined;
   }
 
   private looksLikeMove(index: number, afterNumber: boolean): boolean {
@@ -247,18 +257,27 @@ class Walker {
   private push(san: string): string {
     this.flushComment();
     const { frame } = this;
-    const result = addMove(this.tree, frame.at, { san });
-    if ('error' in result) throw new Error(result.error);
+    const pos = this.position(frame.at);
+    const played = play(pos, san);
+    if ('error' in played) throw new Error(played.error);
+    const siblings = this.node(frame.at)?.children ?? this.tree.root;
+    let node = siblings.find((n) => n.uci === played.uci);
+    if (!node) {
+      node = createNode(played);
+      this.nodes.set(node.id, { node, parent: frame.at });
+      this.positions.set(node.id, played.pos);
+      siblings.push(node);
+    }
     // A variation written ahead of the main move must not displace it.
-    this.tree =
-      frame.depth === 0
-        ? promoteVariation(result.tree, result.nodeId)
-        : result.tree;
-    frame.at = result.nodeId;
+    if (frame.depth === 0 && siblings[0] !== node) {
+      siblings.splice(siblings.indexOf(node), 1);
+      siblings.unshift(node);
+    }
+    frame.at = node.id;
     frame.started = true;
     frame.linked = true;
     frame.hint = undefined;
-    return result.nodeId;
+    return node.id;
   }
 
   private accept(index: number, found: Found, note?: string) {
@@ -431,7 +450,7 @@ class Walker {
     if (this.frame.implicit && next) this.closeImplicitIfUnlinked();
     this.flushComment();
     const { at } = this.frame;
-    const before = pathTo(this.tree, at).at(-2)?.id ?? null;
+    const before = this.before(at);
     this.openFrame(false, before, at);
     this.mark(index, 'prose');
   }
