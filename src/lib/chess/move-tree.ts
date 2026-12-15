@@ -162,6 +162,74 @@ export function promoteVariation(tree: MoveTree, id: string): MoveTree {
   ]);
 }
 
+/**
+ * Add another tree's moves after `atId`. Moves already there are reused, a
+ * different first move becomes a variation, and book moves go ahead of the
+ * player's own. Returns where the added main line ends.
+ */
+export function graft(
+  tree: MoveTree,
+  atId: NodeId,
+  addition: MoveTree,
+  source: MoveSource,
+): { tree: MoveTree; endId: NodeId } {
+  const onto = pathTo(tree, atId).at(-1);
+  if (atId !== null && !onto) throw new Error('That move is gone');
+  const ids = new Map<string, string>();
+
+  const merge = (existing: MoveNode[], added: MoveNode[]): MoveNode[] => {
+    const result = [...existing];
+    for (const node of added) {
+      const index = result.findIndex((n) => n.uci === node.uci);
+      const match = result[index];
+      const id = match?.id ?? nanoid(10);
+      ids.set(node.id, id);
+      const merged: MoveNode = {
+        ...node,
+        ...match,
+        id,
+        source: match && match.source !== 'user' ? match.source : source,
+        nags: match?.nags ?? node.nags,
+        comment: match?.comment ?? node.comment,
+        startingComment: match?.startingComment ?? node.startingComment,
+        children: merge(match?.children ?? [], node.children),
+      };
+      if (match && match.source !== 'user') {
+        result[index] = merged;
+        continue;
+      }
+      if (match) result.splice(index, 1);
+      const firstOwn = result.findIndex((n) => n.source === 'user');
+      result.splice(firstOwn === -1 ? result.length : firstOwn, 0, merged);
+    }
+    return result;
+  };
+
+  const next = withChildren(tree, atId, (c) => merge(c, addition.root));
+  const end = mainLine(addition).at(-1);
+  return {
+    tree: {
+      ...next,
+      ...(!tree.comment &&
+        atId === null &&
+        addition.comment && { comment: addition.comment }),
+    },
+    endId: end ? ids.get(end.id)! : atId,
+  };
+}
+
+/** Number of moves in the whole tree, variations included. */
+export function countMoves(tree: MoveTree): number {
+  let count = 0;
+  const stack = [...tree.root];
+  while (stack.length) {
+    const node = stack.pop()!;
+    count++;
+    stack.push(...node.children);
+  }
+  return count;
+}
+
 /* Navigation. Each returns where to go, or the same id if there's nowhere. */
 
 export function nextMove(tree: MoveTree, id: NodeId): NodeId {

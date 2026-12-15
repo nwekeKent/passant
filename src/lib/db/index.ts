@@ -10,5 +10,11 @@ export {
   validateExportFile,
 } from './import';
 export type { ImportSummary } from './import';
+export {
+  COVER_COLORS,
+  createPasteBook,
+  savePastedMoves,
+  type PastedMoves,
+} from './books';
 export { savePgnGames, treeOf, type SavedGames } from './games';
 export type * from './types';
