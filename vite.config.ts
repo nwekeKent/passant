@@ -1,10 +1,12 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import tailwindcss from '@tailwindcss/vite';
 
 // https://vite.dev/config/
+import { createReadStream, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
@@ -21,6 +23,46 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
 };
 
+// Stockfish finds its .wasm by its own file name and starts its threads from
+// its own URL, so the files are served as they are, unhashed, under /engine/.
+const ENGINE_FILES = [
+  'stockfish-19-lite.js',
+  'stockfish-19-lite.wasm',
+  'stockfish-19-lite-single.js',
+  'stockfish-19-lite-single.wasm',
+];
+
+function engineAssets(): Plugin {
+  const require = createRequire(import.meta.url);
+  const source = (file: string) => require.resolve(`stockfish/bin/${file}`);
+  return {
+    name: 'passant-engine-assets',
+    configureServer(server) {
+      server.middlewares.use('/engine', (req, res, next) => {
+        const file = req.url?.slice(1).split('?')[0] ?? '';
+        if (!ENGINE_FILES.includes(file)) return next();
+        for (const [name, value] of Object.entries(isolationHeaders)) {
+          res.setHeader(name, value);
+        }
+        res.setHeader(
+          'Content-Type',
+          file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+        );
+        createReadStream(source(file)).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const file of ENGINE_FILES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `engine/${file}`,
+          source: readFileSync(source(file)),
+        });
+      }
+    },
+  };
+}
+
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
   server: { headers: isolationHeaders },
@@ -34,6 +76,7 @@ export default defineConfig({
     TanStackRouterVite({ autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    engineAssets(),
   ],
   test: {
     projects: [
