@@ -1,1 +1,7 @@
-export { BooksPage } from './pages';
+export {
+  BookPage,
+  ExamplePage,
+  PasteMovesPage,
+  ShelfPage,
+  type PasteSearch,
+} from './pages';
