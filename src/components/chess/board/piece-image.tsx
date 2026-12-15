@@ -1,10 +1,12 @@
-import type { PromotionPiece } from './promotion-picker';
+export type PieceLetter = 'k' | 'q' | 'r' | 'b' | 'n' | 'p';
 
-const ROLES: Record<PromotionPiece, string> = {
+const ROLES: Record<PieceLetter, string> = {
+  k: 'king',
   q: 'queen',
   r: 'rook',
   b: 'bishop',
   n: 'knight',
+  p: 'pawn',
 };
 
 /**
@@ -15,7 +17,7 @@ export function PieceImage({
   piece,
   color,
 }: {
-  piece: PromotionPiece;
+  piece: PieceLetter;
   color: 'white' | 'black';
 }) {
   return (
