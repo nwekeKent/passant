@@ -10,4 +10,5 @@ export {
   validateExportFile,
 } from './import';
 export type { ImportSummary } from './import';
+export { savePgnGames, treeOf, type SavedGames } from './games';
 export type * from './types';

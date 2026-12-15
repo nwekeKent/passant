@@ -1,0 +1,89 @@
+import { mainLine, type MoveTree } from '@/lib/chess/move-tree';
+import { parsePgn, toPgn, type PgnGame } from '@/lib/chess/pgn';
+import { positionKey } from '@/lib/chess/position-key';
+
+import { db as defaultDb, type PassantDB } from './schema';
+import type { Game, New } from './types';
+
+/** cyrb53: a small, stable 53-bit hash. Identifies a pasted game, no more. */
+function hash(text: string): string {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a =
+    Math.imul(a ^ (a >>> 16), 2246822507) ^
+    Math.imul(b ^ (b >>> 13), 3266489909);
+  b =
+    Math.imul(b ^ (b >>> 16), 2246822507) ^
+    Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+/** "2024.01.31" → a timestamp. Partly unknown dates ("2024.??.??") → none. */
+export function parsePgnDate(date: string | undefined): number | undefined {
+  const match = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(date ?? '');
+  if (!match) return undefined;
+  const time = Date.UTC(+match[1], +match[2] - 1, +match[3]);
+  return Number.isNaN(time) ? undefined : time;
+}
+
+/** Keys of every main-line position, the starting one included. */
+export function mainLineKeys(tree: MoveTree): string[] {
+  const fens = [tree.startFen, ...mainLine(tree).map((n) => n.fenAfter)];
+  return [...new Set(fens.map(positionKey))];
+}
+
+function toRecord({ headers, tree }: PgnGame): New<Game> {
+  const pgn = toPgn(tree, headers);
+  return {
+    source: 'pgn',
+    sourceId: hash(pgn),
+    pgn,
+    tree,
+    headers,
+    playedAt: parsePgnDate(headers.UTCDate ?? headers.Date),
+    positionKeys: mainLineKeys(tree),
+  };
+}
+
+export type SavedGames = {
+  /** Game ids in the order given, whether new or already there. */
+  ids: number[];
+  added: number;
+};
+
+/** Save pasted games. One that's already saved is reused, not duplicated. */
+export async function savePgnGames(
+  games: PgnGame[],
+  db: PassantDB = defaultDb,
+): Promise<SavedGames> {
+  if (games.some((game) => game.problems.length > 0)) {
+    throw new Error('A game with unreadable moves cannot be saved');
+  }
+  const records = games.map(toRecord);
+  return db.transaction('rw', db.games, async () => {
+    const ids: number[] = [];
+    let added = 0;
+    for (const record of records) {
+      const existing = await db.games
+        .where('[source+sourceId]')
+        .equals([record.source, record.sourceId])
+        .first();
+      if (existing) ids.push(existing.id);
+      else {
+        ids.push(await db.games.add(record as Game));
+        added++;
+      }
+    }
+    return { ids, added };
+  });
+}
+
+/** The game's moves with the player's variations, or as imported. */
+export function treeOf(game: Game): MoveTree {
+  return game.tree ?? parsePgn(game.pgn)[0].tree;
+}
