@@ -1,0 +1,79 @@
+/* Passant's look for chessground (DESIGN_SYSTEM.md §2.4). */
+@import '@lichess-org/chessground/assets/chessground.base.css';
+@import '@lichess-org/chessground/assets/chessground.cburnett.css';
+
+.passant-board .cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.passant-board cg-board {
+  border-radius: var(--radius-board, 4px);
+  overflow: hidden;
+  background: repeating-conic-gradient(
+      var(--board-dark) 0 25%,
+      var(--board-light) 0 50%
+    )
+    0 0 / 25% 25%;
+}
+
+/* A dragged piece may leave the board. */
+.passant-board .cg-wrap.manipulable cg-board:has(piece.dragging) {
+  overflow: visible;
+}
+
+.passant-board cg-board square.last-move {
+  background: var(--sq-last-move);
+}
+.passant-board cg-board square.mistake {
+  background: var(--sq-mistake);
+}
+.passant-board cg-board square.hint {
+  background: var(--sq-hint);
+}
+.passant-board cg-board square.selected {
+  background: var(--sq-selected);
+}
+.passant-board cg-board square.check {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--error) 85%, transparent) 25%,
+    transparent 75%
+  );
+}
+.passant-board cg-board square.move-dest {
+  background: radial-gradient(var(--sq-selected) 20%, transparent 22%);
+}
+.passant-board cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 78%, var(--sq-selected) 80%);
+}
+.passant-board cg-board square.move-dest:hover {
+  background: var(--sq-selected);
+}
+
+/* Coordinates sit in the gutter the Board component leaves around itself. */
+.passant-board .cg-wrap coords {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  line-height: 1;
+  opacity: 1;
+  color: var(--faint);
+}
+.passant-board .cg-wrap coords.ranks,
+.passant-board .cg-wrap coords.ranks.black {
+  left: -14px;
+  top: 0;
+  width: 10px;
+}
+.passant-board .cg-wrap coords.ranks coord {
+  display: flex;
+  align-items: center;
+  transform: none;
+}
+.passant-board .cg-wrap coords.files,
+.passant-board .cg-wrap coords.files.black {
+  bottom: -16px;
+  left: 0;
+  height: 10px;
+  text-transform: none;
+}

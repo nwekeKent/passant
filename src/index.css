@@ -121,6 +121,10 @@
   --board-light: #f0e3c8;
   --board-dark: #b88a62;
   --piece-outline: #3b352d;
+  --sq-last-move: color-mix(in srgb, var(--accent) 34%, transparent);
+  --sq-mistake: color-mix(in srgb, var(--error) 34%, transparent);
+  --sq-hint: color-mix(in srgb, var(--info) 42%, transparent);
+  --sq-selected: color-mix(in srgb, var(--ok) 55%, transparent);
   --eval-white: #ffffff;
   --eval-black: #3b352d;
   --shadow-board-value: 0 10px 28px rgb(70 52 30 / 0.16);
@@ -153,6 +157,10 @@
   --board-light: #d8c6a5;
   --board-dark: #9a7350;
   --piece-outline: #2a2620;
+  --sq-last-move: color-mix(in srgb, var(--accent) 40%, transparent);
+  --sq-mistake: color-mix(in srgb, var(--error) 40%, transparent);
+  --sq-hint: color-mix(in srgb, var(--info) 45%, transparent);
+  --sq-selected: color-mix(in srgb, var(--ok) 60%, transparent);
   --eval-white: #ede6da;
   --eval-black: #0b0a08;
   --shadow-board-value: 0 10px 28px rgb(0 0 0 / 0.45);

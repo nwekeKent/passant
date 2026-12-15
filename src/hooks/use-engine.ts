@@ -1,0 +1,104 @@
+import { useEffect, useMemo, useState } from 'react';
+
+import { fromFen, gameEnd, type GameEnd } from '@/lib/chess/position';
+import { chooseBuild, getEngine } from '@/lib/engine/load';
+import type { EngineLine } from '@/lib/engine/uci';
+import { lookupCloudEval } from '@/lib/services/lichess/cloud-eval';
+
+const DEPTH = 22;
+const MULTI_PV = 2;
+const THREADS = chooseBuild(globalThis).threads;
+/** Stepping quickly through moves shouldn't send Lichess a request for each. */
+const CLOUD_DELAY_MS = 300;
+
+type Analysis = {
+  fen: string;
+  source: 'local' | 'cloud';
+  lines: EngineLine[];
+  error?: string;
+};
+
+export type EngineState = {
+  lines: EngineLine[];
+  source: 'local' | 'cloud';
+  /** Threads the local engine runs on; undefined while the engine is off. */
+  threads?: number;
+  /** The game is over here, so there's nothing to analyse. */
+  end?: GameEnd;
+  error?: string;
+};
+
+const IDLE: EngineState = { lines: [], source: 'local' };
+
+/**
+ * Analyse the position while `enabled`. The local engine starts at once; if
+ * Lichess has a deeper stored evaluation, that replaces it.
+ */
+export function useEngine(fen: string, enabled: boolean): EngineState {
+  const [analysis, setAnalysis] = useState<Analysis>();
+  const end = useMemo(() => gameEnd(fromFen(fen)), [fen]);
+  const running = enabled && !end;
+
+  useEffect(() => {
+    if (!running) return;
+    const abort = new AbortController();
+    const { engine } = getEngine();
+    let localDepth = 0;
+
+    const analyse = async () => {
+      const lines: EngineLine[] = [];
+      try {
+        for await (const line of engine.analyse(fen, {
+          depth: DEPTH,
+          multiPv: MULTI_PV,
+        })) {
+          if (abort.signal.aborted) return;
+          lines[line.rank - 1] = line;
+          localDepth = lines[0]?.depth ?? 0;
+          setAnalysis({ fen, source: 'local', lines: lines.filter(Boolean) });
+        }
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        setAnalysis({
+          fen,
+          source: 'local',
+          lines: [],
+          error: error instanceof Error ? error.message : 'The engine stopped',
+        });
+      }
+    };
+
+    const askCloud = async () => {
+      try {
+        const lines = await lookupCloudEval(fen, MULTI_PV, abort.signal);
+        if (abort.signal.aborted || !lines) return;
+        if (lines[0].depth <= localDepth) return;
+        engine.stop();
+        setAnalysis({ fen, source: 'cloud', lines });
+      } catch {
+        // Offline, rate-limited or cancelled: the local engine has it covered.
+      }
+    };
+
+    void analyse();
+    const timer = navigator.onLine
+      ? setTimeout(() => void askCloud(), CLOUD_DELAY_MS)
+      : undefined;
+
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+      engine.stop();
+    };
+  }, [fen, running]);
+
+  if (!enabled) return IDLE;
+  if (end) return { ...IDLE, end };
+  const current = analysis?.fen === fen ? analysis : undefined;
+  return {
+    lines: current?.lines ?? [],
+    source: current?.source ?? 'local',
+    error: current?.error,
+    threads: THREADS,
+  };
+}

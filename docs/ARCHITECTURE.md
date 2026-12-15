@@ -303,9 +303,9 @@ Base: **`nwekeKent/react-tanstack-starter`** (Vite, React, TypeScript, TanStack 
 
 | Concern | Library | Notes |
 |---|---|---|
-| Board | `chessground` | Lichess's board. GPL-3.0. Styled via `src/components/chess/board/board-theme.css`. |
+| Board | `@lichess-org/chessground` | Lichess's board. GPL-3.0. Styled via `src/components/chess/board/board-theme.css`. |
 | Rules, FEN, SAN, PGN | `chessops` | Lichess's TypeScript rules library. Prefer it over chess.js for PGN parsing with variations and comments. |
-| Engine | `stockfish` (npm, WASM) | **Multi-threaded lite build** (small network, fast to load). Needs cross-origin isolation (§12); falls back to the single-threaded lite build when `crossOriginIsolated` is false. |
+| Engine | `stockfish` (npm, WASM) | Served unhashed under `/engine/` by a small plugin in `vite.config.ts`. **Multi-threaded lite build** (small network, fast to load). Needs cross-origin isolation (§12); falls back to the single-threaded lite build when `crossOriginIsolated` is false. |
 | Local DB | `dexie` + `dexie-react-hooks` | `useLiveQuery` for reactive reads. |
 | Settings | `zustand` + `persist` | Theme, accent, reader font size, engine depth, AI key reference. |
 | Remote data | `@tanstack/react-query` | Already in the template. **Keep it**: Passant does call Lichess, Chess.com and Open Library. |
@@ -347,10 +347,10 @@ src/
 │   └── settings/                pages/settings-page.tsx, components/
 ├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-online.ts
 ├── lib/                         framework-free, unit-tested
-│   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts
+│   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
 │   ├── parser/                  tokenize.ts, normalise.ts, validate.ts, parse.ts, parser.worker.ts, fixtures/
 │   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
-│   ├── engine/                  stockfish.worker.ts, uci.ts, engine.ts
+│   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
 │   ├── study/                   scheduler.ts (ts-fsrs), card-builders.ts
 │   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts
 │   ├── services/
@@ -445,7 +445,8 @@ type Example = {
 
 type Game = {
   id: number; source: 'lichess' | 'chesscom' | 'pgn';
-  sourceId: string; pgn: string;
+  sourceId: string; pgn: string;  // as imported, never edited
+  tree?: MoveTree;                                   // with the player's own variations (source: 'user')
   headers: Record<string, string>; playedAt?: number;
   positionKeys: string[];                            // multi-entry index
   analysis?: { ply: number; before: number; after: number;
@@ -503,13 +504,16 @@ type MoveNode = {
   ply: number;
   nags?: number[];       // !, ?, !?, ±…
   comment?: string;
+  startingComment?: string; // written before the move, e.g. opening a variation
   children: MoveNode[];  // children[0] is the main line
   source?: 'book' | 'user' | 'ai';
 };
-type MoveTree = { startFen: string; root: MoveNode[] };
+type MoveTree = { startFen: string; root: MoveNode[]; comment?: string };
 ```
 
-Operations (pure, tested): add move (becomes a variation if not the main move), promote variation, delete from node, path to node, main line, `toPgn`, `fromPgn` (via chessops PGN parser, keeping comments and NAGs).
+Operations (pure, tested): add move (becomes a variation if not the main move), promote variation, delete from node, path to node, main line, `toPgn`, `parsePgn`, keeping comments and NAGs.
+
+Writing PGN uses chessops. Reading uses our own scanner in `pgn.ts`, because the chessops parser skips tokens it can't read and rule 1 says they must be shown: each game comes back with a list of `problems`, with line numbers. Legality is still decided by chessops.
 
 ## 7. Notation parser
 
@@ -604,11 +608,11 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 
 ## 10. Engine
 
-- `lib/engine/stockfish.worker.ts` loads Stockfish and speaks UCI. `lib/engine/engine.ts` exposes (and `hooks/use-engine.ts` wraps for React) `analyse(fen, { depth | movetime, multiPv }) → AsyncIterable<Info>` and `stop()`.
+- The `stockfish` package's own script is the worker and speaks UCI. `lib/engine/engine.ts` exposes (and `hooks/use-engine.ts` wraps for React) `analyse(fen, { depth | movetime, multiPv }) → AsyncIterable<Info>` and `stop()`.
 - **Build selection:** if `self.crossOriginIsolated` is true, load the multi-threaded lite build; otherwise load the single-threaded lite build and show "Engine running on 1 thread" in Settings. Both builds are lazy-loaded on first use.
 - **Threads and memory:** `Threads = clamp(navigator.hardwareConcurrency - 1, 1, 4)` for interactive analysis (user-adjustable in Settings, max `hardwareConcurrency`); background jobs use 1 thread so the UI stays smooth. `Hash = 64` MB by default (32 MB on devices reporting under 4 GB via `navigator.deviceMemory`).
 - One engine instance, reused. A new request cancels the previous one (`stop`, wait for `bestmove`, then `position` + `go`).
-- **Lookup order:** cloud eval (if online and the position is there) → local Stockfish.
+- **Lookup order:** local Stockfish starts at once. If online, the cloud eval is asked after 300 ms (so stepping through moves doesn't flood Lichess) and replaces the local result when it's deeper.
 - **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) and game analysis for blunders (depth 16). These go through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
 - Engine output never renders unless the user has turned the engine on for that screen.
 

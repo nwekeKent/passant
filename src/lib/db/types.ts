@@ -3,19 +3,7 @@
  * position key (FEN without move counters), never a move sequence.
  */
 
-// Placeholders until Phase 1 (move tree) and Phase 5 (ts-fsrs) fill them in.
-export type MoveNode = {
-  id: string;
-  san: string;
-  uci: string;
-  fenAfter: string;
-  ply: number;
-  nags?: number[];
-  comment?: string;
-  children: MoveNode[];
-  source?: 'book' | 'user' | 'ai';
-};
-export type MoveTree = { startFen: string; root: MoveNode[] };
+import type { MoveTree } from '@/lib/chess/move-tree';
 
 export type TextAnchor = {
   kind: 'move' | 'diagram';
@@ -87,7 +75,9 @@ export type Game = {
   id: number;
   source: 'lichess' | 'chesscom' | 'pgn';
   sourceId: string;
+  /** As imported. The player's own variations live in `tree`. */
   pgn: string;
+  tree?: MoveTree;
   headers: Record<string, string>;
   playedAt?: number;
   positionKeys: string[];
