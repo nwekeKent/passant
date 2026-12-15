@@ -322,7 +322,7 @@ Four equal buttons: Again, Hard, Good, Easy, each showing its next interval in m
 `rounded-sm`, 10.5–11px, 3px/7px padding. Default `bg-line-soft text-dim`; highlighted `bg-selection text-primary`; mistake `error-soft text-error`.
 
 ### BookCover
-Generated cover when a book has none: a coloured block (from a fixed set of six muted cover colours), serif title, a spine shadow (`inset 7px 0 0 rgb(0 0 0 / .22)`), and a thin progress bar at the bottom. Real covers (from the EPUB or Open Library) use the same frame.
+Generated cover when a book has none: a coloured block (from a fixed set of six muted cover colours, `cover-1` to `cover-6`, with `on-cover` text, the same in both themes), serif title, a spine shadow (`inset 7px 0 0 rgb(0 0 0 / .22)`), and a thin progress bar at the bottom. Real covers (from the EPUB or Open Library) use the same frame.
 
 ### ProgressBar
 5 px high, `bg-line` track, `bg-primary` fill, percentage in mono `muted` beside it.

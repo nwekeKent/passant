@@ -348,7 +348,7 @@ src/
 ├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-online.ts
 ├── lib/                         framework-free, unit-tested
 │   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
-│   ├── parser/                  tokenize.ts, normalise.ts, validate.ts, parse.ts, parser.worker.ts, fixtures/
+│   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, parser.worker.ts, client.ts, fixtures/
 │   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
 │   ├── study/                   scheduler.ts (ts-fsrs), card-builders.ts
@@ -389,7 +389,7 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/books` | Shelf |
 | `/books/$bookId` | Book overview: chapters, examples, progress |
 | `/books/$bookId/read/$exampleId?node=…` | Reader at a move-tree node |
-| `/books/$bookId/paste?example=…` | Paste moves into an example |
+| `/books/$bookId/paste?example=…&ply=…` | Paste moves as a new example, or into one at a move |
 | `/notes?tag=…&book=…` | Notes |
 | `/settings` | Settings |
 
@@ -556,11 +556,21 @@ type ParseResult = { tokens: ParsedToken[]; tree: MoveTree; firstProblem?: numbe
 - **Continuation:** the parser takes a starting position (`continue example`, initial, FEN, or set-up board). The EPUB pipeline passes the end of the previous text run of the same example.
 - **Ambiguity:** if `Nd7` could be either knight, it's illegal SAN anyway; but if a damaged token has two plausible fixes, it stays `unreadable` and both fixes are offered.
 
-### 7.3 Fixtures
+### 7.3 API and fixes
+
+`parseText(text, { startFen, source, fixes })` returns `{ tokens, tree, firstProblem, pages }`. The UI calls it through `parseInWorker` (comlink). Tokens cover all of the pasted text, so nothing can go missing unnoticed. `parse.ts` validates as it walks, so the tree never holds an unchecked move.
+
+- **Fixes** are the reader's answers, keyed by where the token starts: the move or moves that belong there, or `null` for "not a move". A fix goes through the same legality check. The whole text is re-read after each one. `shiftFixes` keeps them in place when the text is edited.
+- **Move numbers are evidence, not truth.** They pick the move a variation branches from and close a forgotten bracket. A number that contradicts the moves is read as a misprint only when the next number confirms it; otherwise the move is unreadable.
+- **Missing and mentioned moves.** Overview pages name replies without the move they answer. If the text skips one move ("3...g5" with no third move for White), it is flagged as missing, the candidates come from the text itself, and only moves that depend on it wait. A numbered move in a sentence that fits nowhere is marked "mentioned" and blocks nothing.
+- **FEN and set-up starts** rarely carry the right move counter, so there the text's own numbering is used.
+- **Adding to an example** goes through `graft` (`lib/chess/move-tree.ts`): known moves are reused, a different first move becomes a variation, and book moves go ahead of the reader's own.
+
+### 7.4 Fixtures
 
 `src/lib/parser/fixtures/` holds real messy snippets as `name.txt` + `name.expected.json` (token statuses and resulting PGN). Every parser bug fix adds a fixture first. This folder is the most valuable test asset in the repo.
 
-### 7.4 AI fallback (v2)
+### 7.5 AI fallback (v2)
 
 `lib/services/ai/provider.ts` defines:
 
@@ -572,7 +582,7 @@ interface CleanupProvider {
 ```
 
 - Called only for tokens marked `unreadable`, only when the user clicks "Fix with AI", and only with that snippet and the FEN, never the whole book.
-- The prompt asks for strict JSON. Each suggestion is run through `validate` (7.1 step 4); illegal ones are discarded before the user sees anything.
+- The prompt asks for strict JSON. Each suggestion is checked for legality like any fix (7.3); illegal ones are discarded before the user sees anything.
 - Suggestions are never auto-applied. Accepted moves get `source: 'ai'` on their tree node.
 - Default implementation: the user's own API key, stored in the `settings` table (not localStorage), sent directly from the browser. For Anthropic's API this needs the `anthropic-dangerous-direct-browser-access: true` header; check the provider's docs at build time. A serverless proxy is a later option.
 
