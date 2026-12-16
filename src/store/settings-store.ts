@@ -16,21 +16,89 @@ export const SETTINGS_STORAGE_KEY = 'passant-settings';
 /** Size of a book's text in pixels (B3). */
 export const READER_FONT = { min: 14, max: 20, default: 16.5 };
 
-type SettingsState = {
+export const ENGINE_DEPTHS = [14, 18, 22, 26] as const;
+export const ENGINE_LINES = [1, 2, 3, 4, 5] as const;
+export const MAX_THREADS = 16;
+/** Cards a day. 0 is no limit. */
+export const DAILY_LIMITS = [0, 10, 20, 50, 100] as const;
+/** How likely a card should be remembered when it comes back. */
+export const RETENTIONS = [0.8, 0.85, 0.9, 0.95] as const;
+
+/** What's kept on this device. */
+export type Preferences = {
   theme: Theme;
   accent: Accent;
   readerFontSize: number;
+  coordinates: boolean;
+  animation: boolean;
+  engineDepth: number;
+  engineLines: number;
+  /** 0 chooses for this device. */
+  engineThreads: number;
+  /** Ask Lichess whether it has a deeper evaluation. */
+  cloudEval: boolean;
+  dailyLimit: number;
+  retention: number;
+};
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  theme: DEFAULT_THEME,
+  accent: DEFAULT_ACCENT,
+  readerFontSize: READER_FONT.default,
+  coordinates: true,
+  animation: true,
+  engineDepth: 22,
+  engineLines: 2,
+  engineThreads: 0,
+  cloudEval: true,
+  dailyLimit: 0,
+  retention: 0.9,
+};
+
+const isBoolean = (value: unknown) => typeof value === 'boolean';
+const oneOf = (allowed: readonly number[]) => (value: unknown) =>
+  allowed.includes(value as number);
+
+const VALID: Record<keyof Preferences, (value: unknown) => boolean> = {
+  theme: isTheme,
+  accent: isAccent,
+  readerFontSize: (v) =>
+    typeof v === 'number' && v >= READER_FONT.min && v <= READER_FONT.max,
+  coordinates: isBoolean,
+  animation: isBoolean,
+  engineDepth: oneOf(ENGINE_DEPTHS),
+  engineLines: oneOf(ENGINE_LINES),
+  engineThreads: (v) =>
+    Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_THREADS,
+  cloudEval: isBoolean,
+  dailyLimit: oneOf(DAILY_LIMITS),
+  retention: oneOf(RETENTIONS),
+};
+const KEYS = Object.keys(VALID) as (keyof Preferences)[];
+
+/** Only known settings with values that make sense. */
+function pickValid(saved: Record<string, unknown>): Partial<Preferences> {
+  return Object.fromEntries(
+    KEYS.filter((key) => VALID[key](saved[key])).map((key) => [
+      key,
+      saved[key],
+    ]),
+  );
+}
+
+type SettingsState = Preferences & {
   setTheme: (theme: Theme) => void;
   setAccent: (accent: Accent) => void;
   setReaderFontSize: (size: number) => void;
+  /** Change settings. Values that aren't valid are ignored. */
+  set: (changes: Partial<Preferences>) => void;
+  reset: () => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      theme: DEFAULT_THEME,
-      accent: DEFAULT_ACCENT,
-      readerFontSize: READER_FONT.default,
+      ...DEFAULT_PREFERENCES,
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setReaderFontSize: (size) =>
@@ -40,29 +108,17 @@ export const useSettingsStore = create<SettingsState>()(
             Math.max(READER_FONT.min, size),
           ),
         }),
+      set: (changes) => set(pickValid(changes)),
+      reset: () => set(DEFAULT_PREFERENCES),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
       version: 1,
-      partialize: ({ theme, accent, readerFontSize }) => ({
-        theme,
-        accent,
-        readerFontSize,
+      partialize: (state) => pickValid(state) as Preferences,
+      merge: (persisted, current) => ({
+        ...current,
+        ...pickValid((persisted ?? {}) as Record<string, unknown>),
       }),
-      merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<SettingsState>;
-        return {
-          ...current,
-          theme: isTheme(saved.theme) ? saved.theme : current.theme,
-          accent: isAccent(saved.accent) ? saved.accent : current.accent,
-          readerFontSize:
-            typeof saved.readerFontSize === 'number' &&
-            saved.readerFontSize >= READER_FONT.min &&
-            saved.readerFontSize <= READER_FONT.max
-              ? saved.readerFontSize
-              : current.readerFontSize,
-        };
-      },
     },
   ),
 );

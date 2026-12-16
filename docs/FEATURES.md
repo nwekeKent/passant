@@ -63,7 +63,7 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 ### B4 · Variations and move navigation — v1
 **Behaviour**
 - Clicking a move inside a variation enters it; the VariationPath shows "Main line › 6…e6 (variation)" and a "Back to main line" button returns to the move where the variation branched.
-- Keyboard: ← / → previous/next move in the current line; ↓ enter the first variation at this move; ↑ leave the variation; Home / End start/end of the example.
+- Keyboard: ← / → previous/next move in the current line; ↓ enter the first variation at this move; ↑ leave the variation; Home / End start/end of the example. In the reader, B switches between the book and the board.
 - Playing your own move on the board that isn't in the book adds a user variation (shown with a "yours" marker), never altering the book's tree.
 
 **Acceptance**
@@ -182,7 +182,7 @@ Search box over note titles, bodies, tags, book titles; a FEN or position key ty
 **Acceptance**
 - [x] The answer and explanation are not visible before the user answers or reveals.
 - [x] Grading updates the card with ts-fsrs and the next due date matches the button's interval.
-- [ ] Sessions work offline.
+- [x] Sessions work offline.
 - [x] A card can be opened at its source from the explanation panel.
 
 ### S2 · Card creation — v1
@@ -271,10 +271,10 @@ Queue in a worker: for each game, use Lichess's own evals if present, otherwise 
 - Uses cloud eval when available, otherwise local Stockfish.
 
 **Acceptance**
-- [ ] In the production build, `crossOriginIsolated` is true and the engine reports more than one thread; with the headers removed, it still works on one thread.
+- [x] In the production build, `crossOriginIsolated` is true and the engine reports more than one thread; with the headers removed, it still works on one thread.
 - [ ] Turning the engine off stops computation (CPU drops).
 - [ ] Moving to a new position cancels the old analysis within 100 ms.
-- [ ] Works offline with local Stockfish.
+- [x] Works offline with local Stockfish.
 
 ### E2 · Play it out — v2
 "Play from here" against Stockfish at a chosen strength. The game is saved as a user variation on that node.
@@ -293,23 +293,33 @@ A built-in book with one chapter, "Three short attacks": Légal's mate, Morphy a
 Light (cream), Dark, System. Accent choice (§2.5 of the design system). Applies instantly, persisted.
 
 ### X3 · Settings — v1
-Sections: Appearance (theme, accent, reader font size, board coordinates on/off, piece animation), Engine (depth, lines, threads, and whether multi-threading is active), Study (daily limit, retention), Accounts (Lichess, Chess.com — v2), AI (provider, key — v2), Data (export, import, delete everything), About (version, licences, GPL source link).
+Sections: Appearance (theme, accent, reader font size, board coordinates on/off, piece animation), Engine (depth, lines, threads, whether multi-threading is active, and whether to ask Lichess for a deeper evaluation), Study (daily limit, retention), Accounts (Lichess, Chess.com — v2), AI (provider, key — v2), Data (export, import, delete everything), About (version, licences, GPL source link).
 
 ### X4 · Export and import — v1
-- Export: one JSON file of all data plus PGNs; option to include EPUB files.
+- Export: one `.zip` with all data as JSON plus PGN files of every example and game; option to include the EPUB and PDF files. Settings stay with the device.
+- Earlier exports (plain `.json`) can still be imported.
 - Import: validates the file, shows what will be added, merges.
 - Delete everything: double confirmation, suggests export first.
 
 **Acceptance**
-- [ ] Export → delete everything → import restores books, examples, notes, cards and review history exactly.
+- [x] Export → delete everything → import restores books, examples, notes, cards and review history exactly.
 
 ### X5 · Offline and install — v1
 - Installable; after first load, Home, Books (reader and paste), Notes, Study and Analysis (PGN + local engine) work with no network.
-- Network-only features (explorer, imports, AI, Open Library) show a clear "needs a connection" state.
+- Network-only features (explorer, imports, AI, Open Library; all v2) show a clear "needs a connection" state. In v1 the only one is the Lichess evaluation, and the local engine covers for it.
+- When a new version is ready, a notice offers to reload. It never reloads by itself.
+
+**Acceptance**
+- [x] After one visit, with the network off: the sample opens, a position is saved, puzzles load, a PGN opens and the multi-threaded engine runs.
 
 ### X6 · Phone layout — v1
 - Bottom tab bar with all five tabs.
-- Study fully usable on a phone. Reader: board pinned on top, text scrolls beneath. Paste and Analysis usable but optimised for desktop.
+- Study fully usable on a phone. Reader: board pinned on top, text scrolls beneath. Reading selected moves or setting a position up takes the whole screen. Paste and Analysis usable but optimised for desktop.
+- Controls are at least 44 px high on touch screens, apart from moves inside text.
+
+**Acceptance**
+- [x] No page scrolls sideways on a phone.
+- [x] The board stays in view while the book scrolls.
 
 ### L1 · Export a chapter to a Lichess study — v2
 With Lichess connected, export a book chapter (its examples as study chapters, with your notes as comments and your arrows as shapes) to a new or existing Lichess study, so it can be reviewed in the Lichess app. Book prose is not exported, only moves, your notes and the page references.

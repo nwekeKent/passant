@@ -11,6 +11,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { describePosition } from '@/lib/chess/describe';
 import { fromFen, legalDests } from '@/lib/chess/position';
 import { cn } from '@/lib/utils';
+import { useSettingsStore } from '@/store/settings-store';
 
 import { PromotionPicker, type PromotionPiece } from './promotion-picker';
 
@@ -32,6 +33,7 @@ export type BoardProps = {
   onMove?: (uci: string) => void;
   /** Mark the last move as a mistake or a hint instead. */
   highlight?: 'mistake' | 'hint';
+  /** Unless given, as in Settings. */
   coordinates?: boolean;
   /** Name for screen readers, before the description of the position. */
   label?: string;
@@ -48,12 +50,15 @@ export function Board({
   movable = false,
   onMove,
   highlight,
-  coordinates = true,
+  coordinates: shown,
   label = 'Board',
   className,
 }: BoardProps) {
   const element = useRef<HTMLDivElement>(null);
   const api = useRef<Api>(null);
+  const preferred = useSettingsStore((s) => s.coordinates);
+  const coordinates = shown ?? preferred;
+  const animation = useSettingsStore((s) => s.animation);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [promotion, setPromotion] = useState<{ uci: string; fen: string }>();
 
@@ -83,7 +88,7 @@ export function Board({
           highlight && squares ? squares.map((s) => [s, highlight]) : [],
         ),
       },
-      animation: { enabled: !reducedMotion, duration: 200 },
+      animation: { enabled: animation && !reducedMotion, duration: 200 },
       viewOnly: !movable,
       movable: {
         free: false,
@@ -107,6 +112,7 @@ export function Board({
     highlight,
     coordinates,
     movable,
+    animation,
     reducedMotion,
     shapes,
     drawn,

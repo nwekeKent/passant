@@ -36,7 +36,10 @@ export function StartPicker({
       <fieldset>
         <legend className="mb-1 font-semibold">These moves start from</legend>
         {options.map(([source, label]) => (
-          <label key={source} className="flex min-h-9 items-center gap-2.5">
+          <label
+            key={source}
+            className="flex min-h-9 items-center gap-2.5 pointer-coarse:min-h-11"
+          >
             <input
               type="radio"
               name={`${id}-start`}

@@ -247,3 +247,14 @@
     }
   }
 }
+
+/* Fingers need bigger fields, and iOS zooms in on text under 16px. Outside
+   the layers so it wins over a field's own size. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

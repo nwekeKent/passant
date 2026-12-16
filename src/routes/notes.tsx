@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { NotesPage, type NotesSearch } from '@/features/notes';
+import { NotesPage } from '@/features/notes/pages';
+import { type NotesSearch } from '@/features/notes';
 
 export const Route = createFileRoute('/notes')({
   validateSearch: ({ tag, book, from }): NotesSearch => ({

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   BookOpenIcon,
@@ -14,8 +15,18 @@ import { useOpenSample } from '@/features/books';
 import { DueToday } from '@/features/study';
 
 import { useHome } from '../api';
-import { ContinueReading } from '../components/continue-reading';
-import { RecentNotes } from '../components/recent-notes';
+
+// These draw boards, which the first visit has no use for.
+const ContinueReading = lazy(() =>
+  import('../components/continue-reading').then((m) => ({
+    default: m.ContinueReading,
+  })),
+);
+const RecentNotes = lazy(() =>
+  import('../components/recent-notes').then((m) => ({
+    default: m.RecentNotes,
+  })),
+);
 
 type StartOption = {
   icon: Icon;
@@ -68,7 +79,9 @@ export function HomePage() {
       <PageHeader title="Home" />
       <div className="flex max-w-5xl flex-col gap-8 p-6 desk:p-7">
         {reading ? (
-          <ContinueReading reading={reading} />
+          <Suspense>
+            <ContinueReading reading={reading} />
+          </Suspense>
         ) : (
           <Card
             variant="dashed"
@@ -86,7 +99,11 @@ export function HomePage() {
           </Card>
         )}
         <DueToday />
-        {notes.length > 0 && <RecentNotes notes={notes} />}
+        {notes.length > 0 && (
+          <Suspense>
+            <RecentNotes notes={notes} />
+          </Suspense>
+        )}
       </div>
     </>
   );

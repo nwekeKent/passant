@@ -1,12 +1,8 @@
 import { fromFen, play } from '@/lib/chess/position';
 import { positionKey } from '@/lib/chess/position-key';
 import type { Puzzle } from '@/lib/puzzles';
-import {
-  newCardState,
-  review,
-  startOfTomorrow,
-  type Grade,
-} from '@/lib/study/scheduler';
+import { startOfTomorrow } from '@/lib/study/day';
+import { newCardState, review, type Grade } from '@/lib/study/scheduler';
 
 import { db as defaultDb, type PassantDB } from './schema';
 import type { Card, New, Note } from './types';
@@ -84,11 +80,12 @@ export async function gradeCard(
   grade: Grade,
   db: PassantDB = defaultDb,
   now = Date.now(),
+  retention?: number,
 ): Promise<void> {
   await db.transaction('rw', [db.cards, db.reviews], async () => {
     const card = await db.cards.get(cardId);
     if (!card) throw new Error('That card is gone');
-    const fsrs = review(card.fsrs, grade, now);
+    const fsrs = review(card.fsrs, grade, now, retention);
     await db.cards.update(cardId, { fsrs, due: fsrs.due });
     await db.reviews.add({ cardId, grade, reviewedAt: now });
   });

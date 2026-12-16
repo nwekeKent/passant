@@ -60,7 +60,7 @@ features/[feature]/
 ├── hooks/        # UI and form logic (state + handlers)
 ├── forms/        # Larger form components (optional)
 ├── types.ts      # Feature types
-└── index.ts      # Public barrel — the only import surface for other code
+└── index.ts      # Public barrel — what other features may import
 ```
 
 Create sub-folders only when they have something in them. Each sub-folder has
@@ -173,7 +173,7 @@ subscriptions update themselves.
 | `components/ui/` | `lib/` only. Props-driven, no data fetching, no feature imports |
 | `components/layouts/` | `components/ui`, `hooks/`, `lib/`, `store/` |
 | `features/[feature]/` | `components/`, `hooks/`, `lib/`, `store/`, `types/`, other features **through their `index.ts`** |
-| `routes/` | feature barrels (`@/features/x`), `components/layouts` |
+| `routes/` | feature pages (`@/features/x/pages`), feature barrels, `components/layouts` |
 | `hooks/`, `lib/`, `store/` | each other and `types/`. Never `features/` |
 
 - Use the `@/` alias for anything outside the current feature, and relative
@@ -258,7 +258,7 @@ Prefer named exports. Default exports are only for files a tool requires
 2. Add types in `types.ts`, and data hooks plus a `<feature>Keys` factory in
    `api/`.
 3. Put UI logic in `hooks/` and feature UI in `components/`.
-4. Compose them in `pages/<feature>-page.tsx` and export it from the barrel.
+4. Compose them in `pages/<feature>-page.tsx` and export it from `pages/index.ts`.
 5. Add `src/routes/<path>.tsx` that renders the page.
 6. Add tests next to the hooks and page.
 
@@ -355,7 +355,7 @@ src/
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
 │   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
 │   ├── study/                   scheduler.ts (ts-fsrs)
-│   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts
+│   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts, archive.ts
 │   ├── services/
 │   │   ├── queue.ts             serial request queue with back-off
 │   │   ├── lichess/             explorer.ts, cloud-eval.ts, tablebase.ts, games.ts, oauth.ts, studies.ts
@@ -375,7 +375,7 @@ How the starter's "hooks hold the logic" rule maps onto a local-first app:
 - **Dexie is the backend.** A feature's `api/` hooks wrap Dexie (`useLiveQuery` for reads, plain async functions or `useMutation` for writes), exactly where the starter would put server calls. Pages and components never touch Dexie directly.
 - **Remote services** (Lichess, Chess.com, Open Library, AI) are called from `api/` hooks with TanStack Query; the request code lives once in `lib/services/`.
 - **Shared chess UI** in `components/chess/` is props-only, like `components/ui/`: it may import `lib/` and `components/ui/`, never a feature.
-- Features use each other only through their barrels (e.g. `study` imports `NoteBody` from `@/features/notes`).
+- Features use each other only through their barrels (e.g. `study` imports `NoteBody` from `@/features/notes`). Barrels don't export pages: routes take those from `@/features/<feature>/pages`, so that a page's code loads only with its route (§14).
 
 Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to the file.
 
@@ -428,7 +428,7 @@ type Book = {
   id: number; title: string; author?: string; isbn?: string;
   format: 'epub' | 'pdf' | 'paste';
   coverBlobId?: number; coverColor: number;          // generated cover
-  fileBlob?: Blob;                                   // the EPUB or PDF; stays local, not in exports
+  fileBlob?: Blob;                                   // the EPUB or PDF; stays local, in exports only when asked
   fileHash?: string; pageCount?: number;             // pages, or sections of an EPUB
   progress: { exampleId?: number; nodeId?: string; page?: number; pct: number };
   createdAt: number; updatedAt: number;
@@ -496,7 +496,7 @@ Migrations go in `lib/db/migrations.ts` with Dexie versioning. Never break an ol
 
 ### 5.3 Export / import
 
-`lib/db/export.ts` writes one JSON file (all tables except `cache`, and without EPUB blobs; PGN of every example and game comes with the move tree in Phase 1). EPUB blobs are optionally included (X4). `lib/db/import.ts` validates the app id, version and tables (tables newer than the file count as empty), then merges in one transaction: every imported record gets a fresh id and references between them are rewritten, games already present (same `source` + `sourceId`) are reused, and settings are overwritten by key. This is the user's only backup in v1, so it is tested end to end.
+`lib/db/archive.ts` writes one `.zip`: `passant.json` (from `lib/db/export.ts`: all tables except `cache`, without book files), `examples.pgn`, `games.pgn`, and, when asked, the book files as `books/<id>.epub` or `.pdf` (X4). It reads that back, and the plain JSON that earlier versions wrote. Preferences are in localStorage and aren't exported. `lib/db/import.ts` validates the app id, version and tables (tables newer than the file count as empty), then merges in one transaction: every imported record gets a fresh id and references between them are rewritten, games already present (same `source` + `sourceId`) are reused, and settings are overwritten by key. This is the user's only backup in v1, so it is tested end to end.
 
 ## 6. Chess core
 
@@ -654,23 +654,24 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 - **Build selection:** if `self.crossOriginIsolated` is true, load the multi-threaded lite build; otherwise load the single-threaded lite build and show "Engine running on 1 thread" in Settings. Both builds are lazy-loaded on first use.
 - **Threads and memory:** `Threads = clamp(navigator.hardwareConcurrency - 1, 1, 4)` for interactive analysis (user-adjustable in Settings, max `hardwareConcurrency`); background jobs use 1 thread so the UI stays smooth. `Hash = 64` MB by default (32 MB on devices reporting under 4 GB via `navigator.deviceMemory`).
 - One engine instance, reused. A new request cancels the previous one (`stop`, wait for `bestmove`, then `position` + `go`).
-- **Lookup order:** local Stockfish starts at once. If online, the cloud eval is asked after 300 ms (so stepping through moves doesn't flood Lichess) and replaces the local result when it's deeper.
+- **Lookup order:** local Stockfish starts at once. If online, the cloud eval is asked after 300 ms (so stepping through moves doesn't flood Lichess) and replaces the local result when it reaches the depth chosen in Settings before the local engine does.
 - **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) and game analysis for blunders (depth 16). These go through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
 - Engine output never renders unless the user has turned the engine on for that screen.
 
 ## 11. Study (FSRS)
 
-- `lib/study/scheduler.ts` wraps `ts-fsrs` with desired retention 0.9, and without short-term steps or fuzz: every grade brings a card back on another day, so a session shows each card once, and the date matches the button. New cards are first due at the start of the next local day.
+- `lib/study/scheduler.ts` wraps `ts-fsrs` with the desired retention from Settings (0.9 unless changed), and without short-term steps or fuzz: every grade brings a card back on another day, so a session shows each card once, and the date matches the button. New cards are first due at the start of the next local day.
 - Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; (v2) each blunder creates a `blunder` card.
-- A session takes every card due by the end of today, most overdue first. The daily limit comes with Settings.
+- A session takes every card due by the end of today, most overdue first (`lib/db/due.ts`). With a daily limit, what's been reviewed today counts towards it.
 - `find-move` grading: only the stored answer counts for now, or any checkmate. Later, any move within 0.3 pawns of the engine's best should count too, so the app trains judgement rather than one exact move. The user grades Again / Hard / Good / Easy.
 - `lib/chess/solve.ts` steps through a line for puzzles and `find-move` cards alike. `SolveBoard` is its board.
 - **Puzzle pool:** `scripts/build-puzzles.mjs` picks 20,000 puzzles from Lichess's public file (CC0) into `public/puzzles/`: one CSV per level, loaded when that level is opened, and an index of counts. It keeps well-tested puzzles only (popularity 85+, 500+ plays, rating deviation up to 90), checks every move with chessops, and fills level and topic pairs evenly. The source file isn't in the repo.
 
 ## 12. PWA, hosting and headers
 
-- `vite-plugin-pwa` precaches the shell, fonts, the Stockfish WASM, and route chunks. Book blobs and user data are already local.
-- Update flow: "Update ready — reload" toast; never reload mid-session.
+- `vite-plugin-pwa` precaches everything the app can ask for: pages, fonts, both Stockfish builds, PDF.js's files and the puzzles, about 12 MB. Book blobs and user data are already local. Storybook leaves the plugin out.
+- Update flow: `app/update-prompt.tsx` looks for a new version every hour and shows "A new version is ready" with a Reload button; it never reloads mid-session.
+- App icons are drawn by `scripts/build-icons.mjs`.
 - Hosting: any static host (Vercel, Netlify, Cloudflare Pages) with an SPA fallback.
 - **Cross-origin isolation (required for the multi-threaded engine).** Multi-threaded WASM needs `SharedArrayBuffer`, which browsers only enable on cross-origin-isolated pages. Every response the app serves carries:
 
@@ -697,11 +698,13 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 | Flows | Playwright | Open sample chapter → click moves → guess → save note → review it; paste messy text → fix → add; PGN paste in Analysis; export/import round-trip |
 | Offline | Playwright with network disabled | Reader, Notes and Study work |
 
+Browser tests are in `e2e/` and run against the production build (`pnpm build`, then `pnpm test:e2e`). Every one also fails on a console error or a request to another site. `accessibility.spec.ts` checks every page with axe in both themes and plays through a game by keyboard; `phone.spec.ts` runs on a phone-sized touch screen.
+
 CI (GitHub Actions): lint, type-check, unit, Storybook tests, Playwright on every push.
 
 ## 14. Performance budgets
 
-- Initial JS under 200 KB gzipped (routes are code-split; Stockfish and epub.js load on first use).
+- Initial JS under 200 KB gzipped (routes are code-split; Stockfish, PDF.js and the parser load on first use). Home is at about 193 KB. `lib/` and `features/` are marked free of side effects in `vite.config.ts`, so modules there mustn't do anything on import.
 - Move click → board updated under 50 ms.
 - Chapter parse in the worker under 1 s for a typical chapter (~2,000 moves).
 - Dexie queries for a position's notes under 10 ms (indexed on `positionKey`).

@@ -250,7 +250,8 @@ Rules: moves are always mono, even inside serif book text. Use tabular figures f
 
 - Nav becomes a top bar with a menu button; under 640 px it becomes a **bottom tab bar** with the same five tabs and the Study badge.
 - Board screens stack: board, controls, then panels.
-- The reader on a phone shows the board pinned at the top and the book text scrolling beneath it.
+- The reader on a phone shows the board pinned at the top and the book text scrolling beneath it. The moves, notes and engine are further down the board's own panel; a guess prompt sits right under the board.
+- On touch screens, buttons and fields grow to 44 px and fields use 16 px text, or iOS zooms in on them.
 - Wide tables scroll inside a bordered box.
 
 ## 6. Components

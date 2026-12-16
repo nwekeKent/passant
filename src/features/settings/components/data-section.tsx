@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 
@@ -6,29 +6,32 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { ImportError, type ImportSummary } from '@/lib/db';
 
+import { DeleteEverything } from './delete-everything';
+import { CheckSetting } from './fields';
 import { useExportData, useImportData, useReadExportFile } from '../api';
 
-const LABELS: Record<keyof ImportSummary, string> = {
-  books: 'books',
-  chapters: 'chapters',
-  examples: 'examples',
-  games: 'games',
-  notes: 'notes',
-  cards: 'study cards',
-  reviews: 'reviews',
-  puzzleAttempts: 'puzzle results',
-  settings: 'settings',
+const LABELS: Record<keyof ImportSummary, [one: string, many: string]> = {
+  books: ['book', 'books'],
+  chapters: ['chapter', 'chapters'],
+  examples: ['example', 'examples'],
+  games: ['game', 'games'],
+  notes: ['note', 'notes'],
+  cards: ['study card', 'study cards'],
+  reviews: ['review', 'reviews'],
+  puzzleAttempts: ['puzzle result', 'puzzle results'],
+  settings: ['setting', 'settings'],
 };
 
 function describe(summary: ImportSummary) {
   const parts = (Object.keys(LABELS) as (keyof ImportSummary)[])
     .filter((key) => summary[key] > 0)
-    .map((key) => `${summary[key]} ${LABELS[key]}`);
+    .map((key) => `${summary[key]} ${LABELS[key][summary[key] === 1 ? 0 : 1]}`);
   return parts.length ? parts.join(', ') : 'nothing';
 }
 
 export function DataSection() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [includeFiles, setIncludeFiles] = useState(false);
   const exportData = useExportData();
   const readFile = useReadExportFile();
   const importData = useImportData();
@@ -42,11 +45,12 @@ export function DataSection() {
 
   function confirmImport() {
     if (!pending) return;
-    importData.mutate(pending.file, {
+    importData.mutate(pending.archive, {
       onSuccess: (added) => {
         toast(`Imported ${describe(added)}.`);
         readFile.reset();
       },
+      onError: () => toast("That couldn't be imported. Nothing was changed."),
     });
   }
 
@@ -60,15 +64,23 @@ export function DataSection() {
       <CardHeader title="Data" />
       <CardBody className="flex flex-col gap-4">
         <p className="text-dim">
-          Everything lives in this browser. Export is your backup: one JSON file
-          with your books, notes, study cards and review history.
+          Everything lives in this browser. Export is your backup: one file with
+          your books, games, notes, study cards and review history, and the
+          moves as PGN for other chess programs. Settings aren't included.
         </p>
+        <CheckSetting
+          label="Include the EPUB and PDF files"
+          hint="Makes a bigger file. Without them, you add each book's file again after importing."
+          checked={includeFiles}
+          onChange={setIncludeFiles}
+        />
         <div className="flex flex-wrap gap-2">
           <Button
             variant="primary"
             onClick={() =>
-              exportData.mutate(undefined, {
+              exportData.mutate(includeFiles, {
                 onSuccess: () => toast('Export saved.'),
+                onError: () => toast("The export couldn't be made. Try again."),
               })
             }
             disabled={exportData.isPending}
@@ -83,7 +95,7 @@ export function DataSection() {
           <input
             ref={inputRef}
             type="file"
-            accept="application/json,.json"
+            accept=".zip,.json,application/zip,application/json"
             className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
@@ -128,6 +140,8 @@ export function DataSection() {
             </div>
           </div>
         )}
+
+        <DeleteEverything />
       </CardBody>
     </Card>
   );

@@ -171,4 +171,12 @@ describe('chooseBuild', () => {
       hashMb: 32,
     });
   });
+
+  it('takes the number of threads asked for, as far as it can', () => {
+    const navigator = { hardwareConcurrency: 8 };
+    const isolated = { crossOriginIsolated: true, navigator };
+    expect(chooseBuild(isolated, 6).threads).toBe(6);
+    expect(chooseBuild(isolated, 12).threads).toBe(8);
+    expect(chooseBuild({ navigator }, 6).threads).toBe(1);
+  });
 });

@@ -4,10 +4,8 @@ import { fromFen, gameEnd, type GameEnd } from '@/lib/chess/position';
 import { chooseBuild, getEngine } from '@/lib/engine/load';
 import type { EngineLine } from '@/lib/engine/uci';
 import { lookupCloudEval } from '@/lib/services/lichess/cloud-eval';
+import { useSettingsStore } from '@/store/settings-store';
 
-const DEPTH = 22;
-const MULTI_PV = 2;
-const THREADS = chooseBuild(globalThis).threads;
 /** Stepping quickly through moves shouldn't send Lichess a request for each. */
 const CLOUD_DELAY_MS = 300;
 
@@ -36,21 +34,25 @@ const IDLE: EngineState = { lines: [], source: 'local' };
  */
 export function useEngine(fen: string, enabled: boolean): EngineState {
   const [analysis, setAnalysis] = useState<Analysis>();
+  const depth = useSettingsStore((s) => s.engineDepth);
+  const multiPv = useSettingsStore((s) => s.engineLines);
+  const threads = useSettingsStore((s) => s.engineThreads);
+  const cloudEval = useSettingsStore((s) => s.cloudEval);
   const end = useMemo(() => gameEnd(fromFen(fen)), [fen]);
   const running = enabled && !end;
 
   useEffect(() => {
     if (!running) return;
     const abort = new AbortController();
-    const { engine } = getEngine();
+    const { engine } = getEngine(threads);
     let localDepth = 0;
 
     const analyse = async () => {
       const lines: EngineLine[] = [];
       try {
         for await (const line of engine.analyse(fen, {
-          depth: DEPTH,
-          multiPv: MULTI_PV,
+          depth,
+          multiPv,
         })) {
           if (abort.signal.aborted) return;
           lines[line.rank - 1] = line;
@@ -70,9 +72,10 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
 
     const askCloud = async () => {
       try {
-        const lines = await lookupCloudEval(fen, MULTI_PV, abort.signal);
+        const lines = await lookupCloudEval(fen, multiPv, abort.signal);
         if (abort.signal.aborted || !lines) return;
-        if (lines[0].depth <= localDepth) return;
+        // Only worth it if the local engine wouldn't get as deep.
+        if (lines[0].depth < depth || lines[0].depth <= localDepth) return;
         engine.stop();
         setAnalysis({ fen, source: 'cloud', lines });
       } catch {
@@ -81,16 +84,17 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
     };
 
     void analyse();
-    const timer = navigator.onLine
-      ? setTimeout(() => void askCloud(), CLOUD_DELAY_MS)
-      : undefined;
+    const timer =
+      cloudEval && navigator.onLine
+        ? setTimeout(() => void askCloud(), CLOUD_DELAY_MS)
+        : undefined;
 
     return () => {
       clearTimeout(timer);
       abort.abort();
       engine.stop();
     };
-  }, [fen, running]);
+  }, [fen, running, depth, multiPv, threads, cloudEval]);
 
   if (!enabled) return IDLE;
   if (end) return { ...IDLE, end };
@@ -99,6 +103,6 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
     lines: current?.lines ?? [],
     source: current?.source ?? 'local',
     error: current?.error,
-    threads: THREADS,
+    threads: chooseBuild(globalThis, threads).threads,
   };
 }

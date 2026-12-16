@@ -5,6 +5,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { useApplyAppearance } from '@/hooks';
 import { createQueryClient } from '@/lib/query-client';
 
+import { UpdatePrompt } from './update-prompt';
+
 function AppearanceController() {
   useApplyAppearance();
   return null;
@@ -18,6 +20,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <AppearanceController />
       {children}
       <Toaster />
+      <UpdatePrompt />
     </QueryClientProvider>
   );
 }

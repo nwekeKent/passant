@@ -137,7 +137,7 @@ describe('export', () => {
 
   it('names the file by date', () => {
     expect(exportFileName(Date.UTC(2026, 11, 12))).toBe(
-      'passant-export-2026-12-12.json',
+      'passant-export-2026-12-12.zip',
     );
   });
 });

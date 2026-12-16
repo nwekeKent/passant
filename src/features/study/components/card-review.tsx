@@ -10,6 +10,7 @@ import { fromFen } from '@/lib/chess/position';
 import type { SolvedMove } from '@/lib/chess/solve';
 import type { Card, NoteWithSource } from '@/lib/db';
 import { previewIntervals } from '@/lib/study/scheduler';
+import { useSettingsStore } from '@/store/settings-store';
 
 import { useGradeCard } from '../api';
 import { GradeButtons } from './grade-buttons';
@@ -29,7 +30,13 @@ export function CardReview({
   const grade = useGradeCard();
   const [answer, setAnswer] = useState<{ moves: SolvedMove[] }>();
   // The promise on the buttons shouldn't shift while you decide.
-  const [intervals] = useState(() => previewIntervals(card.fsrs, Date.now()));
+  const [intervals] = useState(() =>
+    previewIntervals(
+      card.fsrs,
+      Date.now(),
+      useSettingsStore.getState().retention,
+    ),
+  );
   const { puzzle } = card;
   const recall = card.kind === 'recall-note';
 

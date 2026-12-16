@@ -14,7 +14,7 @@ import type {
 
 export const EXPORT_APP_ID = 'passant';
 
-/** A stored book without its file (files are optional, added in X4). */
+/** A stored book without its file, which travels beside the JSON (X4). */
 export type ExportedBook = Omit<Book, 'fileBlob'>;
 
 export type ExportFile = {
@@ -81,5 +81,5 @@ export async function exportData(
 
 export function exportFileName(now: number = Date.now()): string {
   const day = new Date(now).toISOString().slice(0, 10);
-  return `passant-export-${day}.json`;
+  return `passant-export-${day}.zip`;
 }

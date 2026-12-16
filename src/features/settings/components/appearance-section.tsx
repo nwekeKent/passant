@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   DesktopIcon,
   MoonIcon,
@@ -8,7 +9,9 @@ import {
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import type { Accent, Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { useSettingsStore } from '@/store/settings-store';
+import { READER_FONT, useSettingsStore } from '@/store/settings-store';
+
+import { CheckSetting } from './fields';
 
 const THEME_OPTIONS: { value: Theme; label: string; icon: Icon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -31,6 +34,9 @@ export function AppearanceSection() {
   const accent = useSettingsStore((s) => s.accent);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const setAccent = useSettingsStore((s) => s.setAccent);
+  const { readerFontSize, setReaderFontSize, coordinates, animation, set } =
+    useSettingsStore();
+  const fontId = useId();
 
   return (
     <Card>
@@ -80,6 +86,51 @@ export function AppearanceSection() {
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <div>
+          <label htmlFor={fontId} className="font-medium">
+            Book text size
+          </label>
+          <div className="mt-2 flex items-center gap-4">
+            <input
+              id={fontId}
+              type="range"
+              min={READER_FONT.min}
+              max={READER_FONT.max}
+              step={0.5}
+              value={readerFontSize}
+              aria-valuetext={`${readerFontSize} pixels`}
+              onChange={(event) =>
+                setReaderFontSize(Number(event.target.value))
+              }
+              className="h-11 w-full max-w-64 accent-primary"
+            />
+            <span
+              aria-hidden="true"
+              className="font-serif"
+              style={{ fontSize: readerFontSize }}
+            >
+              The passed pawn
+            </span>
+          </div>
+          <p className="text-meta text-muted-foreground">
+            For EPUB books. PDF pages have their own zoom.
+          </p>
+        </div>
+
+        <fieldset>
+          <legend className="mb-1 font-medium">Board</legend>
+          <CheckSetting
+            label="Show coordinates"
+            checked={coordinates}
+            onChange={(coordinates) => set({ coordinates })}
+          />
+          <CheckSetting
+            label="Animate the pieces"
+            checked={animation}
+            onChange={(animation) => set({ animation })}
+          />
         </fieldset>
       </CardBody>
     </Card>

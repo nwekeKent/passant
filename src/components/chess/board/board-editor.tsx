@@ -216,7 +216,10 @@ export function BoardEditor({ value, onChange }: BoardEditorProps) {
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <legend className="mb-1 font-semibold">Side to move</legend>
         {(['w', 'b'] as const).map((side) => (
-          <label key={side} className="flex min-h-8 items-center gap-2">
+          <label
+            key={side}
+            className="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11"
+          >
             <input
               type="radio"
               name={`${id}-turn`}
@@ -236,7 +239,7 @@ export function BoardEditor({ value, onChange }: BoardEditorProps) {
             <label
               key={right}
               className={cn(
-                'flex min-h-8 items-center gap-2',
+                'flex min-h-8 items-center gap-2 pointer-coarse:min-h-11',
                 !allowed && 'text-muted-foreground',
               )}
             >
