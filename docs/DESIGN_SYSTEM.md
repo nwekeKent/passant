@@ -307,7 +307,7 @@ Numbered moves in mono, wrapping, current move uses MoveToken `current`. Variati
 Breadcrumb under the board: "**Main line** · move 6 · page 87", or "Main line › 6…e6 (variation)" with a "Back to main line" secondary button.
 
 ### GuessPrompt
-`accent-soft` card: "Your move — what does Black play?", helper text, and a "Reveal" secondary button. After a guess: ✓ "That's the book move" (`ok`) or "The book plays 6…e5" with your move shown struck through.
+`accent-soft` card: "Your move: what does Black play?", the score, and a "Reveal" secondary button. After a guess: ✓ "That's the book move" (`ok`) or "The book plays 6…e5" with your move shown struck through.
 
 ### StatusRow (paste results)
 Glyph + content + right-aligned note. ✓ `ok` read, – `muted` skipped, … `muted` waiting, ✗ `error` can't read. Never colour alone: the glyph always carries the state.

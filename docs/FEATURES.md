@@ -11,7 +11,7 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 - Shows, in order: Continue reading (most recently read example), Study due today, Recently saved notes, and the optional "Connect your games" card.
 - Continue reading shows a MiniBoard of the exact position, book, chapter, example, the move (`6.Be3`), the page, and a progress bar. "Keep reading" opens the reader at that node.
 - Study due shows the count, an estimated time (≈ 45 s per card), and a breakdown by source.
-- **Empty state** (nothing read, saved or practised): three start cards — Open an EPUB or PDF, Solve puzzles, Paste moves. The sample chapter joins them when it exists.
+- **Empty state** (nothing read, saved or practised): four start cards — Open an EPUB or PDF, Try the sample chapter, Solve puzzles, Paste moves.
 
 **Acceptance**
 - [x] With no data, the empty state appears and each card leads to its flow.
@@ -49,14 +49,16 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 - Focus-mode layout: icon rail, book text in a serif `paper` column, board on the right.
 - Every recognised move in the text is a MoveToken button. Clicking it puts the board at that position.
 - MoveToken states as in `DESIGN_SYSTEM.md §6`: current, played, ahead, variation, unreadable, hint.
-- Moves mentioned in prose ("f3, Qd2") are `hint` tokens: hovering or focusing previews them on the board with arrows; they don't move the main line.
+- Moves mentioned in prose ("f3, Qd2") are `hint` tokens: hovering or focusing shows them on the board while that example is open; they don't move the main line.
+- A line that starts in the middle of a game asks for its position: set up the board, paste a FEN, or continue another example.
+- Corrections can be undone under the text.
 - Reader font size adjustable (14–20 px); progress saved continuously (example, node, page).
 
 **Acceptance**
-- [ ] Clicking any move updates the board in under 50 ms.
-- [ ] Unreadable tokens are visible and clickable, never hidden; clicking one opens the fix popover (type the move, or pick a suggested fix).
-- [ ] Fixing a token re-validates the rest of that example and updates statuses.
-- [ ] Reopening the book returns to the same node and scroll position.
+- [x] Clicking any move updates the board in under 50 ms.
+- [x] Unreadable tokens are visible and clickable, never hidden; clicking one opens the fix popover (type the move, or pick a suggested fix).
+- [x] Fixing a token re-validates the rest of that example and updates statuses.
+- [x] Reopening the book returns to the same move, scrolled into view.
 
 ### B4 · Variations and move navigation — v1
 **Behaviour**
@@ -65,21 +67,23 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 - Playing your own move on the board that isn't in the book adds a user variation (shown with a "yours" marker), never altering the book's tree.
 
 **Acceptance**
-- [ ] Nested variations (two levels) can be entered and left with the keyboard alone.
-- [ ] "Back to main line" always lands on the branching move.
-- [ ] User variations are saved and can be deleted; book moves cannot be deleted from the reader.
+- [x] Nested variations (two levels) can be entered and left with the keyboard alone.
+- [x] "Back to main line" always lands on the branching move.
+- [x] User variations are saved and can be deleted; book moves cannot be deleted from the reader.
 
 ### B5 · Guess the move — v1
 **Behaviour**
 - A toggle in the reader header (and keyboard `G`). When on, the next book move shows as `6…?` and the GuessPrompt asks "What does Black play?".
 - The user plays a move on the board. Correct: ✓ "That's the book move", the token reveals, board continues. Wrong: the user's move shows briefly, then "The book plays 6…e5" with an option to see the engine's view of their move (if the engine is on).
 - "Reveal" skips the guess. Guess-the-move applies to main-line moves only.
-- Session score is shown discreetly ("7 of 10 this chapter"); no points or streaks.
+- The score since the book was opened is shown discreetly ("7 of 10"); no points or streaks. Reveal doesn't count.
+- It applies to the example on the board, from the position you're at. In an EPUB the rest of that example is hidden; a PDF page can't be hidden in part, so it's covered. Notes and the engine wait until the move is found.
+- It works the same in pasted books.
 
 **Acceptance**
-- [ ] With guess on, the next move's text is not visible anywhere on screen (book text, move list, engine).
-- [ ] Wrong guesses never change the book's tree.
-- [ ] The toggle state is remembered per book.
+- [x] With guess on, the next move's text is not visible anywhere on screen (book text, move list, engine).
+- [x] Wrong guesses never change the book's tree.
+- [x] The toggle state is remembered per book.
 
 ### B6 · Paste moves — v1
 **Behaviour**
@@ -108,12 +112,13 @@ Three steps on one screen (see `Paste.dc.html`):
 - A PDF opens as printed, with its text selectable, and the board beside it. Pages, zoom, and the PDF's own contents list.
 - In PDFs and EPUBs, selecting text offers "Read selected moves": the paste steps (B6) with the text, page and starting point filled in. A selection that starts after move 1 continues the example on the board.
 - Reading position (page, example, move) is remembered per book.
+- A selected opening table offers its columns, one line of play at a time. A blank top, or "…" in White's place, means the move in the column to its left.
 
 **Acceptance**
 - [x] A game that runs over a page break can be read in two selections into one example.
 - [x] Locked, damaged and non-book files give a clear message.
 - [x] A page without text says so.
-- [ ] Opening tables in columns can be read line by line.
+- [x] Opening tables in columns can be read line by line.
 
 ### B8 · AI cleanup — v2
 **Behaviour**
@@ -282,7 +287,7 @@ With ≤7 pieces and online, show the tablebase verdict ("Draw", "White wins in 
 ## App-wide
 
 ### X1 · Sample chapter — v1
-A built-in book with one chapter: two or three public-domain games (pre-1929 games, annotated in original text written for Passant). Opens in one click from the empty Home. Can be removed from the shelf and restored from Settings.
+A built-in book with one chapter, "Three short attacks": Légal's mate, Morphy at the opera (1858) and the Immortal Game (1851), annotated in original text written for Passant. Opens in one click from the empty Home. Can be removed from the shelf and restored from Settings.
 
 ### X2 · Themes — v1
 Light (cream), Dark, System. Accent choice (§2.5 of the design system). Applies instantly, persisted.

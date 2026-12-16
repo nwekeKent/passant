@@ -6,14 +6,6 @@
 import type { MoveTree } from '@/lib/chess/move-tree';
 import type { Puzzle } from '@/lib/puzzles';
 
-export type TextAnchor = {
-  kind: 'move' | 'diagram';
-  /** Character offsets in the chapter text. */
-  start: number;
-  end: number;
-  nodeId?: string;
-};
-
 export type FsrsState = {
   due: number;
   stability: number;
@@ -41,6 +33,8 @@ export type Book = {
   /** Pages of a PDF, or sections of an EPUB. */
   pageCount?: number;
   progress: { exampleId?: number; nodeId?: string; page?: number; pct: number };
+  /** Guess the move is on for this book (B5). */
+  guess?: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -70,8 +64,13 @@ export type Example = {
     source: 'initial' | 'fen' | 'setup' | 'continued' | 'masters';
   };
   tree: MoveTree;
-  anchors?: TextAnchor[];
   mastersGameId?: string;
+  /**
+   * Examples read straight from an EPUB: where their text starts in the
+   * section (`page`), and the reader's answers about it, by offset from there.
+   */
+  textStart?: number;
+  fixes?: Record<number, string | null>;
 };
 
 export type GameAnalysis = {

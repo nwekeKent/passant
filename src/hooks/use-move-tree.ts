@@ -66,7 +66,11 @@ export type MoveTreeState = {
   currentId: NodeId;
   goTo: (id: NodeId, options?: { replace?: boolean }) => void;
   /** Play a move of your own. Returns a message if it isn't legal. */
-  playMove: (move: { uci: string } | { san: string }) => string | undefined;
+  playMove: (
+    move: { uci: string } | { san: string },
+    /** The position it's played in, if not the current one. */
+    from?: NodeId,
+  ) => string | undefined;
   /** Delete one of your own moves. Others are left alone. */
   deleteMove: (id: string) => void;
 };
@@ -104,8 +108,8 @@ export function useMoveTree({
     tree,
     currentId,
     goTo: (id, { replace = false } = {}) => move(id, tree, replace),
-    playMove(played) {
-      const result = addMove(tree, currentId, played, 'user');
+    playMove(played, from = currentId) {
+      const result = addMove(tree, from, played, 'user');
       if ('error' in result) return result.error;
       if (result.added) update(result.tree);
       move(result.nodeId, result.tree, false);

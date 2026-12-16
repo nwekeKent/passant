@@ -21,6 +21,8 @@ type MoveListProps = {
   onSelect: (id: string) => void;
   /** Shown on the first of the player's own moves in a line. */
   onDelete?: (id: string) => void;
+  /** A move still to be guessed, at the end of the main line. */
+  hidden?: Pick<MoveNode, 'ply'>;
   className?: string;
 };
 
@@ -30,6 +32,7 @@ export function MoveList({
   currentId,
   onSelect,
   onDelete,
+  hidden,
   className,
 }: MoveListProps) {
   const list = useRef<HTMLDivElement>(null);
@@ -117,7 +120,18 @@ export function MoveList({
     >
       {tree.comment && <Comment>{commentText(tree.comment)}</Comment>}
       {renderLine(tree.root, false)}
+      {hidden && <HiddenMove ply={hidden.ply} />}
     </div>
+  );
+}
+
+/** Where the next move goes once it's guessed (B5). Nothing to press. */
+export function HiddenMove({ ply }: Pick<MoveNode, 'ply'>) {
+  return (
+    <span className="rounded-sm bg-raised px-1 py-px font-mono font-semibold whitespace-nowrap text-muted-foreground">
+      {moveNumber({ ply })}?
+      <span className="sr-only select-none"> (yours to guess)</span>
+    </span>
   );
 }
 

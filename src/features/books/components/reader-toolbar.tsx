@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -19,6 +19,7 @@ type ReaderToolbarProps = {
   onPage: (page: number) => void;
   onSmaller?: () => void;
   onLarger?: () => void;
+  children?: ReactNode;
 };
 
 export function ReaderToolbar({
@@ -29,6 +30,7 @@ export function ReaderToolbar({
   onPage,
   onSmaller,
   onLarger,
+  children,
 }: ReaderToolbarProps) {
   const id = useId();
   const [typed, setTyped] = useState<string>();
@@ -105,7 +107,8 @@ export function ReaderToolbar({
         </select>
       )}
 
-      <div className="ml-auto flex">
+      <div className="ml-auto flex items-center">
+        {children}
         <Button
           size="icon"
           variant="ghost"

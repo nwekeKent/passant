@@ -1,0 +1,7 @@
+{
+  "pgn": "7. Qb3 Qe7 { White could take with } 8. Nc3 ( 8. Qxb7 { , but then } Qb4+ { forces the queens off. } ) 8... c6 { . Solid. } 9. Bg5 b5 { . Too hopeful. } 10. Nxb5 $1 10... cxb5",
+  "start": {
+    "fen": "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7",
+    "source": "continued"
+  }
+}

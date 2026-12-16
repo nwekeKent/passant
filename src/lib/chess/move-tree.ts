@@ -252,6 +252,37 @@ export function graft(
   };
 }
 
+/**
+ * A tree read from a book again, as the one already saved: moves that are in
+ * both keep their saved ids, and the reader's own moves are carried over.
+ * `ids` has the saved id for each new one that got replaced.
+ */
+export function adoptSaved(
+  read: MoveTree,
+  saved: MoveTree,
+): { tree: MoveTree; ids: Map<string, string> } {
+  const ids = new Map<string, string>();
+  if (positionKey(read.startFen) !== positionKey(saved.startFen)) {
+    return { tree: read, ids };
+  }
+  const merge = (nodes: MoveNode[], old: MoveNode[]): MoveNode[] => [
+    ...nodes.map((node) => {
+      const match = old.find((o) => o.uci === node.uci);
+      if (!match) return node;
+      ids.set(node.id, match.id);
+      return {
+        ...node,
+        id: match.id,
+        children: merge(node.children, match.children),
+      };
+    }),
+    ...old.filter(
+      (o) => o.source === 'user' && !nodes.some((n) => n.uci === o.uci),
+    ),
+  ];
+  return { tree: { ...read, root: merge(read.root, saved.root) }, ids };
+}
+
 /** Number of moves in the whole tree, variations included. */
 export function countMoves(tree: MoveTree): number {
   let count = 0;

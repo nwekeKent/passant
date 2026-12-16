@@ -170,6 +170,90 @@ export async function saveProgress(
   });
 }
 
+export type ReadMoves = {
+  bookId: number;
+  /** Section of the EPUB, and where in its text the example starts. */
+  page: number;
+  textStart: number;
+  title?: string;
+  tree: MoveTree;
+  source?: Example['start']['source'];
+  fixes?: Example['fixes'];
+};
+
+/**
+ * Keep an example read from the book's own text, so it can be opened. The one
+ * already saved for that place is brought up to date.
+ */
+export async function saveReadExample(
+  {
+    bookId,
+    page,
+    textStart,
+    title,
+    tree,
+    source = 'initial',
+    fixes,
+  }: ReadMoves,
+  db: PassantDB = defaultDb,
+  now = Date.now(),
+): Promise<number> {
+  return db.transaction(
+    'rw',
+    [db.books, db.chapters, db.examples],
+    async () => {
+      if (!(await db.books.get(bookId))) throw new Error('That book is gone');
+      await db.books.update(bookId, { updatedAt: now });
+      const read = {
+        tree,
+        start: { fen: tree.startFen, source },
+        ...(fixes && { fixes }),
+      };
+      const saved = await db.examples
+        .where({ bookId })
+        .filter((e) => e.page === page && e.textStart === textStart)
+        .first();
+      if (saved) {
+        await db.examples.put({ ...saved, ...read });
+        return saved.id;
+      }
+      const order = await db.examples.where({ bookId }).count();
+      const example: New<Example> = {
+        ...read,
+        chapterId: await chapterAt(db, bookId, page),
+        bookId,
+        order,
+        label: title || `Example ${order + 1}`,
+        page,
+        textStart,
+      };
+      return db.examples.add(example as Example);
+    },
+  );
+}
+
+/** The chapter a page is in. Without a page, the last one. */
+async function chapterAt(
+  db: PassantDB,
+  bookId: number,
+  page?: number,
+): Promise<number> {
+  const chapters = await db.chapters.where({ bookId }).sortBy('order');
+  const chapter =
+    chapters.findLast((c) => page && c.page && c.page <= page) ??
+    (page && chapters[0]?.page ? chapters[0] : chapters.at(-1));
+  return chapter?.id ?? (await addChapter(db, bookId));
+}
+
+/** Turn guess the move on or off for a book (B5). */
+export async function setGuess(
+  bookId: number,
+  guess: boolean,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  await db.books.update(bookId, { guess });
+}
+
 export type PastedMoves = {
   bookId: number;
   tree: MoveTree;
@@ -207,13 +291,7 @@ export async function savePastedMoves(
         nodeId = grafted.endId;
         await db.examples.put({ ...example, tree: grafted.tree });
       } else {
-        const chapters = await db.chapters.where({ bookId }).sortBy('order');
-        // In a book with pages, the chapter that page is in.
-        const { page } = pasted;
-        const chapter =
-          chapters.findLast((c) => page && c.page && c.page <= page) ??
-          (page && book.pageCount ? chapters[0] : chapters.at(-1));
-        const chapterId = chapter?.id ?? (await addChapter(db, bookId));
+        const chapterId = await chapterAt(db, bookId, pasted.page);
         const order = await db.examples.where({ bookId }).count();
         const empty: MoveTree = { startFen: pasted.tree.startFen, root: [] };
         const grafted = graft(empty, null, pasted.tree, 'book');
