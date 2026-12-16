@@ -4,6 +4,7 @@
  */
 
 import type { MoveTree } from '@/lib/chess/move-tree';
+import type { Puzzle } from '@/lib/puzzles';
 
 export type TextAnchor = {
   kind: 'move' | 'diagram';
@@ -112,13 +113,18 @@ export type Note = {
   updatedAt: number;
 };
 
-export type CardKind = 'find-move' | 'recall-note' | 'blunder';
+export type CardKind = 'find-move' | 'recall-note' | 'blunder' | 'puzzle';
 
 export type Card = {
   id: number;
   kind: CardKind;
-  /** Note id for find-move and recall-note; game id for blunder. */
+  /**
+   * Note id for find-move and recall-note; game id for blunder. A puzzle has
+   * none (0): it comes with the card.
+   */
   refId: number;
+  /** A copy, so a new pool can't break the card. */
+  puzzle?: Puzzle;
   positionKey: string;
   fen: string;
   answer?: string;
@@ -131,6 +137,17 @@ export type Review = {
   cardId: number;
   grade: 1 | 2 | 3 | 4;
   reviewedAt: number;
+};
+
+/** One go at a puzzle from the pool. */
+export type PuzzleAttempt = {
+  id: number;
+  puzzleId: string;
+  rating: number;
+  topics: Puzzle['topics'];
+  /** Found without a wrong move or help. */
+  solved: boolean;
+  at: number;
 };
 
 export type CacheEntry = { key: string; value: unknown; expiresAt: number };

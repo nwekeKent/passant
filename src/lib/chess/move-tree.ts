@@ -271,6 +271,15 @@ export function nextMove(tree: MoveTree, id: NodeId): NodeId {
   return children?.[0]?.id ?? id;
 }
 
+/** The move the book or game gives next. The user's own don't count. */
+export function nextGivenMove(
+  tree: MoveTree,
+  id: NodeId,
+): MoveNode | undefined {
+  const next = (getNode(tree, id)?.children ?? tree.root)[0];
+  return next?.source === 'user' ? undefined : next;
+}
+
 export function previousMove(tree: MoveTree, id: NodeId): NodeId {
   return pathTo(tree, id).at(-2)?.id ?? null;
 }

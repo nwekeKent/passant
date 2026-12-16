@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
 
+import type { Puzzle } from '@/lib/puzzles';
+
 import { exportData, exportFileName } from './export';
 import {
   ImportError,
@@ -20,6 +22,14 @@ const fsrs: FsrsState = {
   reps: 0,
   lapses: 0,
   state: 0,
+};
+
+const puzzle: Puzzle = {
+  id: '00sHx',
+  fen: 'q3k1nr/1pp1nQpp/3p4/1P2p3/4P3/B1PP1b2/B5PP/5K2 b k - 0 17',
+  moves: ['e8d7', 'a2e6', 'd7d8', 'f7f8'],
+  rating: 1760,
+  topics: ['mateIn2'],
 };
 
 let n = 0;
@@ -82,6 +92,22 @@ async function seed(db: PassantDB) {
     due: 5,
   });
   await db.reviews.add({ cardId, grade: 3, reviewedAt: 4 });
+  await db.cards.add({
+    kind: 'puzzle',
+    refId: 0,
+    puzzle,
+    positionKey: START,
+    fen: puzzle.fen,
+    fsrs,
+    due: 6,
+  });
+  await db.puzzleAttempts.add({
+    puzzleId: puzzle.id,
+    rating: puzzle.rating,
+    topics: puzzle.topics,
+    solved: false,
+    at: 7,
+  });
   await db.settings.put({ key: 'engine.depth', value: 18 });
 }
 
@@ -99,8 +125,9 @@ describe('export', () => {
       examples: 1,
       games: 1,
       notes: 1,
-      cards: 1,
+      cards: 2,
       reviews: 1,
+      puzzleAttempts: 1,
       settings: 1,
     });
     expect(file.tables.books[0]).not.toHaveProperty('fileBlob');
@@ -116,6 +143,20 @@ describe('export', () => {
 });
 
 describe('import', () => {
+  it('reads a file from before puzzles', async () => {
+    const source = freshDb();
+    await seed(source);
+    const { puzzleAttempts: _new, ...tables } = (await exportData(source))
+      .tables;
+    const old = { app: 'passant', schemaVersion: 1, exportedAt: 1, tables };
+    const target = freshDb();
+    const added = await importData(
+      target,
+      parseExportFile(JSON.stringify(old)),
+    );
+    expect(added).toMatchObject({ notes: 1, puzzleAttempts: 0 });
+  });
+
   it('restores an export into an empty database exactly', async () => {
     const source = freshDb();
     await seed(source);
@@ -144,7 +185,8 @@ describe('import', () => {
     const notes = await db.notes.toArray();
     const books = await db.books.toArray();
     const examples = await db.examples.toArray();
-    const cards = await db.cards.toArray();
+    const all = await db.cards.toArray();
+    const cards = all.filter((c) => c.kind !== 'puzzle');
     const reviews = await db.reviews.toArray();
 
     expect(notes[1].bookId).toBe(books[1].id);
@@ -154,6 +196,7 @@ describe('import', () => {
     expect(examples[1].chapterId).not.toBe(examples[0].chapterId);
     expect(cards[1].refId).toBe(notes[1].id);
     expect(reviews[1].cardId).toBe(cards[1].id);
+    expect(all.filter((c) => c.puzzle?.id === puzzle.id)).toHaveLength(2);
   });
 
   it('keeps the original EPUB blob untouched when merging', async () => {

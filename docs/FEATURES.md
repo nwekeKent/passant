@@ -11,12 +11,12 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 - Shows, in order: Continue reading (most recently read example), Study due today, Recently saved notes, and the optional "Connect your games" card.
 - Continue reading shows a MiniBoard of the exact position, book, chapter, example, the move (`6.Be3`), the page, and a progress bar. "Keep reading" opens the reader at that node.
 - Study due shows the count, an estimated time (≈ 45 s per card), and a breakdown by source.
-- **Empty state** (no books, no notes): three start cards — Open an EPUB, Paste moves, Try the sample chapter.
+- **Empty state** (nothing read, saved or practised): three start cards — Open an EPUB or PDF, Solve puzzles, Paste moves. The sample chapter joins them when it exists.
 
 **Acceptance**
-- [ ] With no data, the empty state appears and each card leads to its flow.
-- [ ] After reading to a move and closing the tab, Home reopens at exactly that move.
-- [ ] The due count matches the Study queue.
+- [x] With no data, the empty state appears and each card leads to its flow.
+- [x] After reading to a move and closing the tab, Home reopens at exactly that move.
+- [x] The due count matches the Study queue.
 - [ ] "Connect your games" disappears once any account is connected.
 
 ---
@@ -141,7 +141,7 @@ From a snippet's position, query the masters explorer for top games; if the user
 
 ### N1 · Save a position — v1
 **Behaviour**
-- "Save position" (header button or `S`) on any board screen opens a side sheet: title, body (markdown), tags (autocomplete from existing), arrows/highlights from the board, and an optional "Make a practice card" toggle (on by default; comes with the scheduler in Phase 5).
+- "Save position" (header button or `S`) on any board screen opens a side sheet: title, body (markdown), tags (autocomplete from existing), arrows/highlights from the board, and an optional "Make a practice card" toggle (on by default).
 - The note stores the position key, FEN, and its source (book, example, node, page, or game and ply).
 
 **Acceptance**
@@ -175,14 +175,39 @@ Search box over note titles, bodies, tags, book titles; a FEN or position key ty
 - Progress at the top ("6 / 14"); "End session" any time.
 
 **Acceptance**
-- [ ] The answer and explanation are not visible before the user answers or reveals.
-- [ ] Grading updates the card with ts-fsrs and the next due date matches the button's interval.
+- [x] The answer and explanation are not visible before the user answers or reveals.
+- [x] Grading updates the card with ts-fsrs and the next due date matches the button's interval.
 - [ ] Sessions work offline.
-- [ ] A card can be opened at its source from the explanation panel.
+- [x] A card can be opened at its source from the explanation panel.
 
 ### S2 · Card creation — v1
 - Saving a note with the "practice card" toggle creates one card. If the note's position has a following book move (or the user marks one), it's a `find-move` card; otherwise `recall-note`.
 - Cards are deduplicated by position key + answer.
+
+### P1 · Puzzle pool — v1
+**Behaviour**
+- About 20,000 puzzles from Lichess's public database ship with the app, grouped by level and by topic. No account, no connection, no request to Lichess.
+- Levels by Lichess puzzle rating: Beginner (under 1200), Easy (1200–1499), Medium (1500–1799), Hard (1800–2099), Expert (2100 and up).
+- Topics in groups: tactics, checkmates, endgames, game phase, attack and defence. Level and topic combine; each choice shows how many you've solved.
+
+**Acceptance**
+- [x] Every puzzle in the pool is legal from first move to last.
+- [x] Only one level's puzzles are loaded at a time.
+- [x] Puzzles you haven't seen come first.
+
+### P2 · Solving puzzles — v1
+**Behaviour**
+- The opponent's move is played, then you find the reply, until the line ends. Replies are played for you.
+- A wrong move is marked, then taken back; you can try again, but the puzzle counts as missed. "Show the answer" also counts as missed.
+- Any move that gives checkmate is accepted.
+- Afterwards: topics, rating, the moves, "Save position", and "Next puzzle".
+
+**Acceptance**
+- [x] With no topic chosen, topics are hidden until the puzzle is over. Saved notes on the position are hidden until then too.
+- [x] Solvable with the keyboard alone.
+
+### P3 · Missed puzzles come back — v1
+A missed puzzle joins the Study queue the next day and is then scheduled like any other card. Missing it again doesn't add a second card.
 
 ### S3 · Drills by tag or book — v2
 `/study?tag=…` or `?book=…` runs a session over those cards regardless of due date, without changing their schedule unless the user opts in.
@@ -290,7 +315,8 @@ With Lichess connected, export a book chapter (its examples as study chapters, w
 
 - Diagram photo → position.
 - Outdated-theory flags (book move vs current master statistics).
-- Themed Lichess puzzles after a chapter.
+- Puzzles matched to the chapter just read.
+- Learn openings and concepts in Study: explore an opening's main lines and the ideas behind them, then practise them as cards. Builds on the opening explorer (A3) and the solving board (P2).
 - Repertoire builder and drills.
 - Plain-language explanations of mistakes, written from engine lines.
 - Stats: accuracy by phase, results by opening.

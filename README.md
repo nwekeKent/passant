@@ -4,7 +4,7 @@ Read chess books with the board following along.
 
 Open an EPUB or PDF, select the moves, and play through them beside the page: variations branch and come back, and the positions you save become notes and spaced-repetition practice. Local-first, no account needed.
 
-> Status: Phase 4 (notes). See the docs below, then [`docs/ROADMAP.md`](docs/ROADMAP.md) for the build order.
+> Status: Phase 5 (Study, puzzles and Home). See the docs below, then [`docs/ROADMAP.md`](docs/ROADMAP.md) for the build order.
 
 ## Docs
 

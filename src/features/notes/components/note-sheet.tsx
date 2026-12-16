@@ -5,9 +5,11 @@ import { MiniBoard, type BoardShape } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { cleanTags, type Note, type SourceRef } from '@/lib/db';
+import { fromFen, play } from '@/lib/chess/position';
+import { cleanTags, type Card, type Note, type SourceRef } from '@/lib/db';
+import { cn } from '@/lib/utils';
 
-import { useDeleteNote, useSaveNote, useTagNames } from '../api';
+import { useDeleteNote, useNoteCard, useSaveNote, useTagNames } from '../api';
 import { describeShapes, mergeShapes } from '../lib/shapes';
 import { TagField } from './tag-field';
 
@@ -25,6 +27,8 @@ type NoteSheetProps = {
       /** Suggested title, e.g. "After 12…Qe7". */
       title: string;
       source: SourceRef;
+      /** The book's next move, offered as the one to practise. */
+      nextMove?: string;
     }
 );
 
@@ -32,6 +36,7 @@ type NoteSheetProps = {
 export function NoteSheet(props: NoteSheetProps) {
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const card = useNoteCard(props.note?.id);
 
   function close() {
     setDirty(false);
@@ -45,13 +50,16 @@ export function NoteSheet(props: NoteSheetProps) {
       onClose={() => (dirty ? setLeaving(true) : close())}
       title={props.note ? 'Edit note' : 'Save position'}
     >
-      <NoteForm
-        {...props}
-        onDirty={() => setDirty(true)}
-        onDone={close}
-        leaving={leaving}
-        onStay={() => setLeaving(false)}
-      />
+      {card !== undefined && (
+        <NoteForm
+          {...props}
+          card={card}
+          onDirty={() => setDirty(true)}
+          onDone={close}
+          leaving={leaving}
+          onStay={() => setLeaving(false)}
+        />
+      )}
     </Sheet>
   );
 }
@@ -63,8 +71,10 @@ function NoteForm({
   onDone,
   leaving,
   onStay,
+  card,
   ...props
 }: NoteSheetProps & {
+  card: Card | null;
   onDirty: () => void;
   onDone: () => void;
   leaving: boolean;
@@ -82,19 +92,29 @@ function NoteForm({
   const [shapes, setShapes] = useState(() =>
     mergeShapes(note?.shapes ?? [], drawn),
   );
+  const [practise, setPractise] = useState(note ? !!card : true);
+  const [answer, setAnswer] = useState(
+    (note ? card?.answer : props.nextMove) ?? '',
+  );
   const [deleting, setDeleting] = useState(false);
   const fen = note ? note.fen : props.fen;
 
+  const wanted = answer.trim();
+  const played = practise && wanted ? play(fromFen(fen), wanted) : undefined;
+  const badAnswer = played && 'error' in played ? played.error : undefined;
+
   function submit() {
+    if (badAnswer) return;
     save.mutate(
       {
-        target: note ? { id: note.id } : { fen, source: props.source },
+        target: note ? { id: note.id, fen } : { fen, source: props.source },
         content: {
           title,
           body,
           tags: cleanTags([...tags, ...tagDraft.split(',')], known),
           shapes,
         },
+        practice: practise ? { answer: wanted || undefined } : null,
       },
       {
         onSuccess: () => {
@@ -200,6 +220,55 @@ function NoteForm({
         }}
       />
 
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">Practice</legend>
+        <label className="flex min-h-6 items-center gap-2.5 font-semibold">
+          <input
+            type="checkbox"
+            checked={practise}
+            onChange={(event) => {
+              setPractise(event.target.checked);
+              onDirty();
+            }}
+            className="size-4 accent-primary"
+          />
+          Make a practice card
+        </label>
+        {practise && (
+          <div className="flex flex-col gap-1.5 pl-6.5">
+            <label htmlFor={`${id}-answer`}>Move to find</label>
+            <Input
+              id={`${id}-answer`}
+              value={answer}
+              placeholder="Nf3"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-invalid={badAnswer ? true : undefined}
+              aria-describedby={`${id}-answer-help`}
+              onChange={(event) => {
+                setAnswer(event.target.value);
+                onDirty();
+              }}
+              className="w-28 font-mono text-notation"
+            />
+            <p
+              id={`${id}-answer-help`}
+              className={cn(
+                'text-meta',
+                badAnswer ? 'text-error' : 'text-muted-foreground',
+              )}
+            >
+              {badAnswer
+                ? `✗ ${badAnswer}.`
+                : wanted
+                  ? 'You’ll be asked for this move, from tomorrow.'
+                  : 'Leave it empty to recall the note instead, from tomorrow.'}
+            </p>
+          </div>
+        )}
+      </fieldset>
+
       {save.isError && (
         <p role="alert" className="text-error">
           ✗ The note couldn't be saved on this device. Try again.
@@ -216,7 +285,11 @@ function NoteForm({
         />
       ) : deleting ? (
         <Confirm
-          question="Delete this note? This can't be undone."
+          question={
+            card
+              ? "Delete this note and its practice card? This can't be undone."
+              : "Delete this note? This can't be undone."
+          }
           yes="Delete note"
           no="Keep it"
           disabled={remove.isPending}
@@ -233,7 +306,11 @@ function NoteForm({
         />
       ) : (
         <div className="flex items-center gap-2">
-          <Button type="submit" variant="primary" disabled={save.isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={save.isPending || !!badAnswer}
+          >
             {note ? 'Save note' : 'Save position'}
           </Button>
           {note && (

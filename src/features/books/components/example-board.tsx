@@ -8,10 +8,10 @@ import { PageHeader } from '@/components/layouts/page-header';
 import { buttonVariants } from '@/components/ui/button';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
-import { getNode } from '@/lib/chess/move-tree';
+import { getNode, nextGivenMove } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 
-import { useSaveExampleTree } from '../api';
+import { useSaveExampleTree, useSaveProgress } from '../api';
 import { exampleTitle } from '@/lib/books/labels';
 
 /** An example on the board. */
@@ -45,6 +45,11 @@ export function ExampleBoard({
   });
   const current = getNode(moves.tree, moves.currentId);
   const fen = current?.fenAfter ?? moves.tree.startFen;
+  useSaveProgress(book.id, {
+    page: example.page ?? book.progress.page,
+    exampleId: example.id,
+    nodeId: moves.currentId ?? undefined,
+  });
   const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
 
   return (
@@ -86,6 +91,7 @@ export function ExampleBoard({
                 exampleId: example.id,
                 ...(example.page && { page: example.page }),
               }}
+              nextMove={nextGivenMove(moves.tree, moves.currentId)?.san}
               drawn={drawn}
               onSaved={clearDrawn}
             />

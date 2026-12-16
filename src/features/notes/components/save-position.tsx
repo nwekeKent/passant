@@ -15,6 +15,8 @@ type SavePositionProps = {
   move?: Pick<MoveNode, 'id' | 'ply' | 'san'>;
   /** Where this is, without the move. */
   source: Omit<SourceRef, 'nodeId' | 'ply'>;
+  /** The book's next move, offered as the one to practise. */
+  nextMove?: string;
   drawn?: BoardShape[];
   onSaved?: () => void;
   variant?: 'primary' | 'secondary';
@@ -25,6 +27,7 @@ export function SavePosition({
   fen,
   move,
   source,
+  nextMove,
   drawn,
   onSaved,
   variant = 'primary',
@@ -52,6 +55,7 @@ export function SavePosition({
           ...(move && { nodeId: move.id }),
           ...(source.gameId && { ply: move?.ply ?? 0 }),
         }}
+        nextMove={nextMove}
         drawn={drawn}
         onSaved={onSaved}
       />

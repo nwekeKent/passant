@@ -37,6 +37,8 @@ export function validateExportFile(data: unknown): ExportFile {
   if (typeof tables !== 'object' || tables === null) {
     throw new ImportError('This export has no data.');
   }
+  // Tables added since the file was written are empty in it.
+  if (file.schemaVersion < 2) tables.puzzleAttempts ??= [];
   for (const name of EXPORT_TABLES) {
     if (!Array.isArray(tables[name])) {
       throw new ImportError(`This export is missing its ${name}.`);
@@ -150,10 +152,10 @@ export async function importData(
     }
 
     for (const { id, ...card } of tables.cards) {
-      const refId = remap(
-        card.kind === 'blunder' ? gameIds : noteIds,
-        card.refId,
-      );
+      const refId =
+        card.kind === 'puzzle'
+          ? card.refId
+          : remap(card.kind === 'blunder' ? gameIds : noteIds, card.refId);
       if (refId === undefined) continue;
       cardIds.set(id, await db.cards.add({ ...card, refId }));
       added.cards++;
@@ -164,6 +166,11 @@ export async function importData(
       if (cardId === undefined) continue;
       await db.reviews.add({ ...review, cardId });
       added.reviews++;
+    }
+
+    for (const { id: _id, ...attempt } of tables.puzzleAttempts) {
+      await db.puzzleAttempts.add(attempt);
+      added.puzzleAttempts++;
     }
 
     await db.settings.bulkPut(tables.settings);

@@ -24,6 +24,13 @@ export {
   type PastedMoves,
 } from './books';
 export {
+  addNoteCard,
+  deleteNoteCard,
+  gradeCard,
+  noteCard,
+  savePuzzleAttempt,
+} from './cards';
+export {
   cleanTags,
   deleteNote,
   findSources,

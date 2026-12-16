@@ -1,7 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 
 import { positionKey } from '@/lib/chess/position-key';
-import { db, findSources, type NoteWithSource } from '@/lib/db';
+import {
+  db,
+  findSources,
+  noteCard,
+  type Card,
+  type NoteWithSource,
+} from '@/lib/db';
 
 /** Every note, newest first. Undefined while loading. */
 export function useNotes(): NoteWithSource[] | undefined {
@@ -32,5 +38,15 @@ export function useTagNames(): string[] {
     (useLiveQuery(() => db.notes.orderBy('tags').uniqueKeys()) as
       | string[]
       | undefined) ?? []
+  );
+}
+
+/** A note's practice card. Null if it has none; undefined while loading. */
+export function useNoteCard(
+  noteId: number | undefined,
+): Card | null | undefined {
+  return useLiveQuery(
+    async () => (noteId && (await noteCard(noteId))) || null,
+    [noteId],
   );
 }

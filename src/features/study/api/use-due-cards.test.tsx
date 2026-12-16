@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { db } from '@/lib/db';
+import { endOfDay } from '@/lib/study/scheduler';
 
-import { endOfDay, useStudyDueCount } from './use-study-due-count';
+import { useStudyDueCount } from './use-due-cards';
 
 const card = (due: number) => ({
   kind: 'find-move' as const,

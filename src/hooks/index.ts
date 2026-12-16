@@ -5,6 +5,7 @@ export { useBoardKeys } from './use-board-keys';
 export { useEngine, type EngineState } from './use-engine';
 export { useMediaQuery } from './use-media-query';
 export { useShortcut } from './use-shortcut';
+export { useSolve } from './use-solve';
 export {
   findCurrentMove,
   parseMoveSearch,

@@ -16,6 +16,7 @@ const LABELS: Record<keyof ImportSummary, string> = {
   notes: 'notes',
   cards: 'study cards',
   reviews: 'reviews',
+  puzzleAttempts: 'puzzle results',
   settings: 'settings',
 };
 

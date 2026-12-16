@@ -1,0 +1,118 @@
+import 'fake-indexeddb/auto';
+
+import Dexie from 'dexie';
+
+import { START_FEN } from '@/lib/chess/position';
+import type { Puzzle } from '@/lib/puzzles';
+import { startOfTomorrow } from '@/lib/study/scheduler';
+
+import {
+  addNoteCard,
+  deleteNoteCard,
+  gradeCard,
+  noteCard,
+  savePuzzleAttempt,
+} from './cards';
+import { PassantDB } from './schema';
+
+let n = 0;
+const freshDb = () => new PassantDB(`cards-test-${n++}`);
+const now = new Date(2026, 11, 16, 15).getTime();
+const tomorrow = startOfTomorrow(now);
+const puzzle: Puzzle = {
+  id: '00sHx',
+  fen: 'q3k1nr/1pp1nQpp/3p4/1P2p3/4P3/B1PP1b2/B5PP/5K2 b k - 0 17',
+  moves: ['e8d7', 'a2e6', 'd7d8', 'f7f8'],
+  rating: 1760,
+  topics: ['mateIn2'],
+};
+
+describe('cards from notes', () => {
+  const note = { id: 1, fen: START_FEN };
+
+  it('ask for the move, or to recall the note, from tomorrow', async () => {
+    const db = freshDb();
+    await addNoteCard(note, 'e4', db, now);
+    await addNoteCard({ ...note, id: 2 }, undefined, db, now);
+    expect(await noteCard(1, db)).toMatchObject({
+      kind: 'find-move',
+      answer: 'e4',
+      due: tomorrow,
+    });
+    expect((await noteCard(2, db))!.kind).toBe('recall-note');
+    await expect(addNoteCard(note, 'e5', db)).rejects.toThrow('legal');
+  });
+
+  it('are not added twice for the same position and answer', async () => {
+    const db = freshDb();
+    await addNoteCard(note, 'e4', db, now);
+    await addNoteCard(note, 'e4', db, now + 1);
+    await addNoteCard({ ...note, id: 2 }, 'e4', db, now);
+    expect(await db.cards.count()).toBe(1);
+    await addNoteCard({ ...note, id: 2 }, 'd4', db, now);
+    expect(await db.cards.count()).toBe(2);
+  });
+
+  it('start afresh with a new answer, and can be removed', async () => {
+    const db = freshDb();
+    await addNoteCard(note, 'e4', db, now);
+    await gradeCard((await noteCard(1, db))!.id, 3, db, tomorrow);
+    await addNoteCard(note, 'd4', db, now);
+    expect(await noteCard(1, db)).toMatchObject({
+      answer: 'd4',
+      due: tomorrow,
+    });
+    expect(await db.reviews.count()).toBe(0);
+    await deleteNoteCard(1, db);
+    expect(await db.cards.count()).toBe(0);
+  });
+
+  it('move on when graded', async () => {
+    const db = freshDb();
+    await addNoteCard(note, 'e4', db, now);
+    const { id } = (await noteCard(1, db))!;
+    await gradeCard(id, 4, db, tomorrow);
+    const card = (await db.cards.get(id))!;
+    expect(card.due).toBeGreaterThan(tomorrow);
+    expect(card.due).toBe(card.fsrs.due);
+    expect(await db.reviews.toArray()).toMatchObject([
+      { cardId: id, grade: 4, reviewedAt: tomorrow },
+    ]);
+  });
+});
+
+describe('puzzles', () => {
+  it('come back tomorrow when missed, once', async () => {
+    const db = freshDb();
+    await savePuzzleAttempt(puzzle, true, db, now);
+    expect(await db.cards.count()).toBe(0);
+    await savePuzzleAttempt(puzzle, false, db, now);
+    await savePuzzleAttempt(puzzle, false, db, now);
+    expect(await db.cards.toArray()).toMatchObject([
+      { kind: 'puzzle', puzzle, due: tomorrow },
+    ]);
+    expect(await db.puzzleAttempts.count()).toBe(3);
+  });
+
+  it('are brought forward when missed again later', async () => {
+    const db = freshDb();
+    await savePuzzleAttempt(puzzle, false, db, now);
+    const [{ id }] = await db.cards.toArray();
+    await gradeCard(id, 4, db, tomorrow);
+    await savePuzzleAttempt(puzzle, false, db, tomorrow);
+    expect((await db.cards.get(id))!.due).toBe(startOfTomorrow(tomorrow));
+  });
+});
+
+it('opens a database from before puzzles with its data', async () => {
+  const name = `cards-test-${n++}`;
+  const old = new Dexie(name);
+  old.version(1).stores({
+    notes: '++id, positionKey, bookId, exampleId, gameId, *tags, updatedAt',
+  });
+  await old.table('notes').add({ body: 'Keep me' });
+  old.close();
+  const db = new PassantDB(name);
+  expect(await db.notes.toArray()).toMatchObject([{ body: 'Keep me' }]);
+  expect(await db.puzzleAttempts.count()).toBe(0);
+});

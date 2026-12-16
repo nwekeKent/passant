@@ -5,7 +5,7 @@ import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
-import { getNode } from '@/lib/chess/move-tree';
+import { getNode, nextGivenMove } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 
 import { useExample, useSaveExampleTree } from '../api';
@@ -77,6 +77,7 @@ function LoadedExample({
             exampleId: example.id,
             ...(example.page && { page: example.page }),
           }}
+          nextMove={nextGivenMove(moves.tree, moves.currentId)?.san}
           drawn={drawn}
           onSaved={clearDrawn}
         />
