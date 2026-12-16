@@ -33,11 +33,15 @@ type BoardWorkspaceProps = MoveTreeState & {
   meta?: string;
   /** One column, for use beside a book. */
   stacked?: boolean;
+  /** Which side is at the bottom to begin with. */
+  startFrom?: 'white' | 'black';
   /** Arrows from notes on this position. */
   shapes?: BoardShape[];
   /** Arrows being drawn on this position. */
   drawn?: BoardShape[];
   onDraw?: (shapes: BoardShape[]) => void;
+  /** A panel above the engine and moves. */
+  before?: ReactNode;
   /** More panels under the moves. */
   children?: ReactNode;
 };
@@ -52,12 +56,14 @@ export function BoardWorkspace({
   engineOn,
   meta,
   stacked = false,
+  startFrom = 'white',
   shapes,
   drawn,
   onDraw,
+  before,
   children,
 }: BoardWorkspaceProps) {
-  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [orientation, setOrientation] = useState(startFrom);
   const [shown, setShown] = useState<{ move: PvMove; fen: string }>();
 
   const current = getNode(tree, currentId);
@@ -160,6 +166,7 @@ export function BoardWorkspace({
       </div>
 
       <div className="flex min-w-0 flex-col gap-[18px]">
+        {before}
         {engineOn && (
           <EnginePanel
             fen={fen}

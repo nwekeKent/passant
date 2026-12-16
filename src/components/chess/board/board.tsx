@@ -127,11 +127,19 @@ export function Board({
     };
   });
 
+  // What a new chessground starts from: the position on screen, so replacing
+  // it doesn't send the pieces flying in from the start of a game.
+  const onScreen = useRef<Pick<Config, 'fen' | 'orientation'>>({
+    fen,
+    orientation,
+  });
+
   // `viewOnly` and `drawable` decide which listeners chessground binds, only
   // at creation.
   useEffect(() => {
     if (!element.current) return;
     const ground = Chessground(element.current, {
+      ...onScreen.current,
       viewOnly: !movable,
       coordinates,
       events: {},
@@ -159,6 +167,7 @@ export function Board({
 
   useEffect(() => {
     api.current?.set(config);
+    onScreen.current = { fen: config.fen, orientation: config.orientation };
   }, [config]);
 
   const pending = promotion?.fen === fen ? promotion : undefined;
