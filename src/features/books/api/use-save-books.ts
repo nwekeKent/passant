@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 
 import type { MoveTree } from '@/lib/chess/move-tree';
@@ -5,6 +6,8 @@ import {
   createPasteBook,
   db,
   savePastedMoves,
+  saveProgress,
+  type Book,
   type PastedMoves,
 } from '@/lib/db';
 
@@ -38,4 +41,14 @@ export function useSaveExampleTree(exampleId: number) {
           example.tree = tree;
         }),
   });
+}
+
+/** Remember where reading stopped, whenever it moves on. */
+export function useSaveProgress(
+  bookId: number,
+  { page, exampleId, nodeId }: Omit<Book['progress'], 'pct'>,
+) {
+  useEffect(() => {
+    void saveProgress(bookId, { page, exampleId, nodeId });
+  }, [bookId, page, exampleId, nodeId]);
 }

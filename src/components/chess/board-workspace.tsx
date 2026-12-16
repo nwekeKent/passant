@@ -17,6 +17,7 @@ import {
   type NodeId,
 } from '@/lib/chess/move-tree';
 import type { PvMove } from '@/lib/engine/uci';
+import { cn } from '@/lib/utils';
 
 import { Board } from './board';
 import { BoardControls } from './board-controls';
@@ -30,6 +31,8 @@ type BoardWorkspaceProps = MoveTreeState & {
   engineOn: boolean;
   /** Extra context on the main line, e.g. "page 87". */
   meta?: string;
+  /** One column, for use beside a book. */
+  stacked?: boolean;
   /** More panels under the moves. */
   children?: ReactNode;
 };
@@ -43,6 +46,7 @@ export function BoardWorkspace({
   deleteMove,
   engineOn,
   meta,
+  stacked = false,
   children,
 }: BoardWorkspaceProps) {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
@@ -71,7 +75,13 @@ export function BoardWorkspace({
   useBoardKeys(handlers);
 
   return (
-    <div className="grid gap-[22px] p-4 desk:p-7 sm:p-6 lg:grid-cols-[minmax(0,548px)_minmax(360px,430px)]">
+    <div
+      className={cn(
+        'grid gap-[22px]',
+        !stacked &&
+          'p-4 desk:p-7 sm:p-6 lg:grid-cols-[minmax(0,548px)_minmax(360px,430px)]',
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-3">
         {engineOn && (
           <EvalBar score={score} direction="horizontal" className="sm:hidden" />

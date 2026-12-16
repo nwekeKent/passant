@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 
 import { PageHeader } from '@/components/layouts/page-header';
 import { findCurrentMove, type MoveSearch } from '@/hooks';
@@ -19,6 +19,7 @@ export function PasteMovesPage({
   bookId: number;
   search: PasteSearch;
 }) {
+  const navigate = useNavigate();
   const book = useBook(bookId);
   const examples = useExamples(bookId);
   const example = useExample(bookId, search.example);
@@ -47,6 +48,13 @@ export function PasteMovesPage({
       <PasteMoves
         book={book}
         exampleCount={examples.length}
+        onAdded={({ exampleId, nodeId }) =>
+          void navigate({
+            to: '/books/$bookId/read/$exampleId',
+            params: { bookId: String(bookId), exampleId: String(exampleId) },
+            search: nodeId ? { node: nodeId } : {},
+          })
+        }
         from={
           example
             ? { example, at: findCurrentMove(example.tree, search) }

@@ -1,5 +1,4 @@
 import { useId, useState, type ReactNode } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 import { Board } from '@/components/chess';
@@ -14,6 +13,7 @@ import {
 } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 import { shiftFixes, type Fixes, type ParseResult } from '@/lib/parser';
+import { cn } from '@/lib/utils';
 
 import { useSavePastedMoves } from '../api';
 import { useParsedText } from '../hooks/use-parsed-text';
@@ -28,18 +28,33 @@ type PasteMovesProps = {
   exampleCount: number;
   /** Opened from here, so continuing it is the default. */
   from?: { example: Example; at: NodeId };
+  /** Text selected in the book, and where. */
+  selection?: { text: string; page: number };
+  /** One column, for use beside the book. */
+  stacked?: boolean;
+  onAdded: (added: { exampleId: number; nodeId: NodeId }) => void;
 };
 
 /** Paste, check, add: the three steps of B6 on one screen. */
-export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
+export function PasteMoves({
+  book,
+  exampleCount,
+  from,
+  selection,
+  stacked = false,
+  onAdded,
+}: PasteMovesProps) {
   const id = useId();
-  const navigate = useNavigate();
   const save = useSavePastedMoves();
 
-  const [text, setText] = useState('');
+  const [text, setText] = useState(selection?.text ?? '');
   const [fixes, setFixes] = useState<Fixes>({});
   const [start, setStart] = useState(() =>
-    newStart(from ? 'continued' : 'initial'),
+    newStart(
+      from && (!selection || continuesLine(selection.text))
+        ? 'continued'
+        : 'initial',
+    ),
   );
   const [selected, setSelected] = useState<NodeId>(null);
   const [label, setLabel] = useState('');
@@ -61,7 +76,8 @@ export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
   const shown = result && (getNode(result.tree, selected) ?? lastRead(result));
   const moves = result ? countMoves(result.tree) : 0;
   const continuing = start.source === 'continued' && from;
-  const page = pageText ?? result?.pages[0]?.toString() ?? '';
+  const page =
+    pageText ?? (selection?.page ?? result?.pages[0])?.toString() ?? '';
   const pageNumber = /^\d{1,4}$/.test(page.trim()) ? Number(page) : undefined;
   const badPage = page.trim() !== '' && !pageNumber;
 
@@ -94,20 +110,21 @@ export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
             source: start.source === 'continued' ? 'initial' : start.source,
           },
       {
-        onSuccess: ({ exampleId, nodeId }) =>
-          void navigate({
-            to: '/books/$bookId/read/$exampleId',
-            params: { bookId: String(book.id), exampleId: String(exampleId) },
-            search: nodeId ? { node: nodeId } : {},
-          }),
+        onSuccess: onAdded,
         onError: () => toast("The moves couldn't be saved on this device."),
       },
     );
   }
 
   return (
-    <div className="grid items-start gap-[22px] p-4 desk:p-7 sm:p-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,.9fr)]">
-      <Step number={1} title="Paste the moves">
+    <div
+      className={cn(
+        'grid items-start gap-[22px]',
+        !stacked &&
+          'p-4 desk:p-7 sm:p-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,.9fr)]',
+      )}
+    >
+      <Step number={1} title={selection ? 'Check the text' : 'Paste the moves'}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-text`} className="sr-only">
             Moves from the book
@@ -118,9 +135,17 @@ export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
             onChange={(event) => changeText(event.target.value)}
             placeholder="1.e4 c5 2.Nf3 d6 …"
             spellCheck={false}
-            className="h-[min(300px,40dvh)] resize-y font-mono text-notation"
+            className={cn(
+              'resize-y font-mono text-notation',
+              stacked ? 'h-32' : 'h-[min(300px,40dvh)]',
+            )}
           />
-          <p className="text-meta text-muted-foreground">
+          <p
+            className={cn(
+              'text-meta text-muted-foreground',
+              selection && 'sr-only',
+            )}
+          >
             Copy as much as you like, page numbers and all. It stays on this
             device.
           </p>
@@ -193,20 +218,22 @@ export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
                   autoComplete="off"
                 />
               </div>
-              <div className="flex w-20 flex-col gap-1.5">
-                <label htmlFor={`${id}-page`} className="font-semibold">
-                  Page
-                </label>
-                <Input
-                  id={`${id}-page`}
-                  value={page}
-                  onChange={(event) => setPageText(event.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-invalid={badPage || undefined}
-                  className="font-mono text-notation"
-                />
-              </div>
+              {book.format !== 'epub' && (
+                <div className="flex w-20 flex-col gap-1.5">
+                  <label htmlFor={`${id}-page`} className="font-semibold">
+                    Page
+                  </label>
+                  <Input
+                    id={`${id}-page`}
+                    value={page}
+                    onChange={(event) => setPageText(event.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    aria-invalid={badPage || undefined}
+                    className="font-mono text-notation"
+                  />
+                </div>
+              )}
             </div>
           </>
         )}
@@ -229,6 +256,12 @@ export function PasteMoves({ book, exampleCount, from }: PasteMovesProps) {
       </Step>
     </div>
   );
+}
+
+/** Whether the text starts further on than move 1. */
+function continuesLine(text: string): boolean {
+  const first = /(?:^|\s)(\d{1,3})\s*(?:\.|\s[KQRBNa-hO0])/.exec(text)?.[1];
+  return first !== undefined && Number(first) > 1;
 }
 
 /** The move to show first: the one before a problem, or the end of the line. */

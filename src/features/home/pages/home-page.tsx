@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import {
   BookOpenIcon,
   ClipboardTextIcon,
-  SparkleIcon,
   type Icon,
 } from '@phosphor-icons/react';
 
@@ -19,22 +18,16 @@ type StartOption = {
 
 const START_OPTIONS: StartOption[] = [
   {
-    icon: SparkleIcon,
-    title: 'Try the sample chapter',
-    body: 'A short annotated chapter of public-domain games. Nothing to upload.',
-    action: 'Open sample',
-    primary: true,
-  },
-  {
     icon: BookOpenIcon,
-    title: 'Open an EPUB',
-    body: 'Every move in the book becomes clickable. The file stays on this device.',
-    action: 'Choose a file',
+    title: 'Open an EPUB or PDF',
+    body: 'Read it with the board alongside: select moves and play through them. The file stays on this device.',
+    action: 'Import a book',
+    primary: true,
   },
   {
     icon: ClipboardTextIcon,
     title: 'Paste moves',
-    body: 'Copy moves from a PDF or a website. Anything unreadable is flagged, never guessed.',
+    body: 'Copy moves from anywhere. Anything unreadable is flagged, never guessed.',
     action: 'Paste moves',
   },
 ];
@@ -51,7 +44,7 @@ export function HomePage() {
         is needed.
       </p>
 
-      <ul className="mt-6 grid gap-[18px] md:grid-cols-3">
+      <ul className="mt-6 grid gap-[18px] md:grid-cols-2">
         {START_OPTIONS.map(({ icon: Icon, title, body, action, primary }) => (
           <li key={title}>
             <Card as="article" className="flex h-full flex-col p-5">
