@@ -56,7 +56,7 @@ export function MoveToken({
       type="button"
       aria-current={state === 'current' ? 'true' : undefined}
       className={cn(
-        'rounded-sm px-1 py-px font-mono text-notation font-semibold whitespace-nowrap',
+        'rounded-sm px-1 py-px font-mono text-notation font-semibold whitespace-nowrap select-text',
         STATE_CLASSES[state],
         flagged && 'inset-ring inset-ring-info',
         className,
@@ -66,8 +66,12 @@ export function MoveToken({
       {number}
       {hidden ? '?' : san}
       {!hidden && glyphs}
-      {state === 'unreadable' && <span className="sr-only"> (unreadable)</span>}
-      {flagged && <span className="sr-only"> (engine disagrees)</span>}
+      {state === 'unreadable' && (
+        <span className="sr-only select-none"> (unreadable)</span>
+      )}
+      {flagged && (
+        <span className="sr-only select-none"> (engine disagrees)</span>
+      )}
     </button>
   );
 }

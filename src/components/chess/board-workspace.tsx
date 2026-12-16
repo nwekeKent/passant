@@ -14,18 +14,25 @@ import {
   moveLabel,
   nextMove,
   previousMove,
+  type MoveNode,
   type NodeId,
 } from '@/lib/chess/move-tree';
 import type { PvMove } from '@/lib/engine/uci';
 import { cn } from '@/lib/utils';
 
-import { Board, type BoardShape } from './board';
+import { Board, type BoardProps, type BoardShape } from './board';
 import { BoardControls } from './board-controls';
 import { EnginePanel } from './engine-panel';
 import { EvalBar } from './eval-bar';
 import { MoveInput } from './move-input';
 import { MoveList } from './move-list';
 import { VariationPath } from './variation-path';
+
+/** Something else on the board for a moment, not part of the moves. */
+export type Peek = Pick<
+  BoardProps,
+  'fen' | 'lastMove' | 'highlight' | 'shapes'
+>;
 
 type BoardWorkspaceProps = MoveTreeState & {
   engineOn: boolean;
@@ -40,6 +47,11 @@ type BoardWorkspaceProps = MoveTreeState & {
   /** Arrows being drawn on this position. */
   drawn?: BoardShape[];
   onDraw?: (shapes: BoardShape[]) => void;
+  peek?: Peek;
+  /** The move being guessed, after the last one in `tree`. */
+  hidden?: Pick<MoveNode, 'ply'>;
+  /** Right under the board's controls. */
+  prompt?: ReactNode;
   /** A panel above the engine and moves. */
   before?: ReactNode;
   /** More panels under the moves. */
@@ -60,6 +72,9 @@ export function BoardWorkspace({
   shapes,
   drawn,
   onDraw,
+  peek,
+  hidden,
+  prompt,
   before,
   children,
 }: BoardWorkspaceProps) {
@@ -113,12 +128,13 @@ export function BoardWorkspace({
             lastMove={preview?.uci ?? current?.uci}
             highlight={preview && 'hint'}
             orientation={orientation}
-            movable={!preview}
+            movable={!preview && !peek}
             shapes={preview ? undefined : shapes}
-            drawn={preview ? undefined : drawn}
+            drawn={preview || peek ? undefined : drawn}
             onDraw={preview ? undefined : onDraw}
             onMove={(uci) => playMove({ uci })}
             label={current ? `After ${moveLabel(current)}` : 'Start'}
+            {...peek}
           />
         </div>
 
@@ -157,6 +173,7 @@ export function BoardWorkspace({
             }}
           />
         </div>
+        {prompt}
         <VariationPath
           tree={tree}
           currentId={currentId}
@@ -181,6 +198,7 @@ export function BoardWorkspace({
             currentId={currentId}
             onSelect={(id) => goTo(id)}
             onDelete={deleteMove}
+            hidden={hidden}
             className="max-h-[min(440px,50dvh)] px-3.5 py-3"
           />
         </Card>
