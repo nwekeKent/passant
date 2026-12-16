@@ -28,7 +28,7 @@ pnpm build          # tsc -b && vite build
 pnpm preview        # production build (test PWA/offline here)
 pnpm test           # unit tests
 pnpm test:all       # unit + Storybook browser tests
-pnpm test:e2e       # Playwright (script added in Phase 6)
+pnpm test:e2e       # Playwright (run `pnpm build` first)
 pnpm lint
 pnpm type-check
 pnpm format
@@ -55,7 +55,7 @@ pnpm storybook
 
 Follow the starter's `docs/ARCHITECTURE.md` (top half) for structure, and its Passant section (bottom half) for this app.
 
-- **Features:** each tab is a feature in `src/features/<feature>/` (`home`, `study`, `analysis`, `books`, `notes`, `settings`, later `games`) with `pages/`, `components/`, `api/` data hooks, `hooks/` UI logic, `types.ts` and an `index.ts` barrel. Other code imports a feature only through its barrel.
+- **Features:** each tab is a feature in `src/features/<feature>/` (`home`, `study`, `analysis`, `books`, `notes`, `settings`, later `games`) with `pages/`, `components/`, `api/` data hooks, `hooks/` UI logic, `types.ts` and an `index.ts` barrel. Other features import it only through its barrel; routes import pages from `@/features/<feature>/pages`.
 - **Pages and components never fetch.** They use the feature's `api/` hooks. Here "the backend" is Dexie: `api/` hooks wrap `useLiveQuery` and writes; remote calls (Lichess, Chess.com, Open Library, AI) also go through `api/` hooks backed by `src/lib/services/`.
 - **Routes are thin:** a route file only renders a feature page (plus search-param validation). Board position lives in the URL (`?ply=` / `?node=`). Route list in `docs/ARCHITECTURE.md` §4.
 - **Shared chess UI:** `src/components/chess/` (board, mini board, move token, move list, eval bar, variation path, guess prompt), props-only. Never draw a board by hand; use `<Board>` or `<MiniBoard>`.
