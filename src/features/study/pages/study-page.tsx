@@ -1,14 +1,25 @@
 import { PageHeader } from '@/components/layouts/page-header';
-import { PagePlaceholder } from '@/components/layouts/page-placeholder';
+import type { LevelId } from '@/lib/puzzles';
 
-export function StudyPage() {
+import { DueToday } from '../components/due-today';
+import { PuzzlePicker } from '../components/puzzle-picker';
+
+export function StudyPage({ level }: { level?: LevelId }) {
   return (
     <>
       <PageHeader title="Study" />
-      <PagePlaceholder phase="Phase 5">
-        Positions you save come back on a schedule: find the move, or recall the
-        note.
-      </PagePlaceholder>
+      <div className="flex max-w-5xl flex-col gap-8 p-6 desk:p-7">
+        <DueToday />
+        <section aria-labelledby="puzzles">
+          <h2
+            id="puzzles"
+            className="mb-4 font-serif text-[18px] font-semibold"
+          >
+            Puzzles
+          </h2>
+          <PuzzlePicker level={level} />
+        </section>
+      </div>
     </>
   );
 }
