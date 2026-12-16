@@ -45,7 +45,7 @@ export function ReaderToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line bg-background px-4 py-2 sm:px-6">
+    <div className="flex shrink-0 items-center gap-2 border-b border-line bg-background px-4 py-2 max-sm:gap-1 max-sm:overflow-x-auto max-sm:px-2 max-sm:py-1 sm:flex-wrap sm:px-6">
       <Button
         size="icon"
         variant="ghost"
@@ -62,7 +62,7 @@ export function ReaderToolbar({
           go();
         }}
       >
-        <label htmlFor={`${id}-page`} className="text-dim">
+        <label htmlFor={`${id}-page`} className="text-dim max-sm:sr-only">
           {unit}
         </label>
         <Input
@@ -74,7 +74,7 @@ export function ReaderToolbar({
           autoComplete="off"
           className="h-8 w-14 px-2 text-center font-mono text-notation"
         />
-        <span className="text-dim">of {pageCount}</span>
+        <span className="whitespace-nowrap text-dim">of {pageCount}</span>
       </form>
       <Button
         size="icon"
@@ -96,7 +96,7 @@ export function ReaderToolbar({
             );
             if (chapter) onPage(chapter.page ?? 1);
           }}
-          className="h-8 max-w-56 min-w-0 flex-1 rounded-md border border-line-strong bg-card px-2"
+          className="h-8 max-w-56 min-w-32 flex-1 rounded-md border border-line-strong bg-card px-2 sm:min-w-0"
         >
           {!current && <option value="">Contents</option>}
           {chapters.map((chapter) => (

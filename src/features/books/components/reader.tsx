@@ -3,10 +3,11 @@ import { useNavigate } from '@tanstack/react-router';
 
 import type { Peek } from '@/components/chess';
 import { Button } from '@/components/ui/button';
-import { findCurrentMove, type MoveSearch } from '@/hooks';
+import { findCurrentMove, useShortcut, type MoveSearch } from '@/hooks';
 import { frontierAt } from '@/lib/chess/guess';
 import type { Book, Chapter, Example } from '@/lib/db';
 import type { SectionText } from '@/lib/epub/text';
+import { cn } from '@/lib/utils';
 import { readTable, type OpeningTable } from '@/lib/parser';
 import { READER_FONT, useSettingsStore } from '@/store/settings-store';
 
@@ -106,11 +107,21 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
     });
   }
 
-  // On a narrow screen the board is below the page.
-  const focusPanel = draft ?? starting ?? search.example;
+  const working = !!(draft || starting);
   useEffect(() => {
-    if (focusPanel) panel.current?.scrollIntoView({ block: 'nearest' });
-  }, [focusPanel]);
+    panel.current?.scrollTo({ top: 0 });
+  }, [working, search.example]);
+
+  /** Over to the board from the book, or back to the current move. */
+  function switchSides() {
+    if (panel.current?.contains(document.activeElement)) {
+      const move = text.current?.querySelector<HTMLElement>(
+        '[aria-current="true"]',
+      );
+      (move ?? scroller.current)?.focus();
+    } else panel.current?.focus();
+  }
+  useShortcut('b', switchSides);
 
   const isPdf = book.format === 'pdf';
   const zoomAt = ZOOMS.indexOf(zoom);
@@ -130,8 +141,25 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(400px,500px)] lg:grid-rows-[minmax(0,1fr)]">
-      <section aria-label="Book" className="flex min-w-0 flex-col lg:min-h-0">
+    // On a narrow screen the board is pinned on top and the book scrolls beneath
+    // it (X6); reading a selection or setting up a position takes the screen.
+    <div className="flex min-h-[560px] flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(400px,500px)] lg:grid-rows-[minmax(0,1fr)]">
+      <section
+        aria-label="Book"
+        className={cn(
+          'flex min-h-0 min-w-0 flex-1 flex-col max-lg:order-2',
+          working && 'max-lg:hidden',
+        )}
+      >
+        {/* A book can have hundreds of moves to tab through. */}
+        <button
+          type="button"
+          aria-keyshortcuts="b"
+          onClick={switchSides}
+          className="sr-only z-10 rounded-md bg-primary font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:m-2 focus:px-4 focus:py-2"
+        >
+          Go to the board (B)
+        </button>
         <ReaderToolbar
           unit={isPdf ? 'Page' : 'Section'}
           page={page}
@@ -145,7 +173,8 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
         </ReaderToolbar>
         <div
           ref={scroller}
-          className="relative min-h-60 flex-1 p-4 sm:p-6 lg:overflow-y-auto"
+          tabIndex={-1}
+          className="relative min-h-0 flex-1 overflow-y-auto p-4 outline-none sm:p-6"
         >
           <div ref={text}>
             {!book.fileBlob ? (
@@ -196,7 +225,13 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
           </div>
         </div>
         {opened && (
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-4 py-2.5 sm:px-6">
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-3 border-t border-line bg-surface px-4 py-2.5 sm:px-6',
+              // Beside a pinned board, the text needs the room more.
+              search.example && !selected && 'max-sm:hidden',
+            )}
+          >
             <p className="min-w-0 flex-1 text-dim">
               {selected
                 ? 'Ready to put on the board.'
@@ -229,8 +264,16 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
 
       <section
         ref={panel}
+        tabIndex={-1}
         aria-label="Board"
-        className="relative flex min-w-0 flex-col gap-4 border-t border-line p-4 sm:p-6 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        className={cn(
+          'relative flex min-w-0 flex-col gap-4 overflow-y-auto border-line p-4 -outline-offset-2 sm:p-6 lg:border-l',
+          working
+            ? 'max-lg:flex-1'
+            : search.example
+              ? 'max-lg:order-1 max-lg:h-[calc(36dvh+5.5rem)] max-lg:shrink-0 max-lg:border-b max-lg:pt-2'
+              : 'max-lg:order-3 max-lg:max-h-[40%] max-lg:shrink-0 max-lg:border-t',
+        )}
       >
         {starting ? (
           <SetStart

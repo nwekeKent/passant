@@ -115,7 +115,13 @@ export function BoardWorkspace({
         {engineOn && (
           <EvalBar score={score} direction="horizontal" className="sm:hidden" />
         )}
-        <div className="flex gap-2">
+        <div
+          className={cn(
+            'flex gap-2',
+            // Leaves room for the book beneath it.
+            stacked && 'max-lg:mx-auto max-lg:w-full max-lg:max-w-[36dvh]',
+          )}
+        >
           {engineOn && (
             <EvalBar
               score={score}
@@ -154,7 +160,14 @@ export function BoardWorkspace({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-x-6 gap-y-3',
+            // A question about the position comes before the controls where
+            // only the top of this column shows.
+            stacked && 'max-lg:order-1',
+          )}
+        >
           <BoardControls
             onStart={handlers.onStart}
             onPrevious={handlers.onPrevious}
@@ -174,12 +187,14 @@ export function BoardWorkspace({
           />
         </div>
         {prompt}
-        <VariationPath
-          tree={tree}
-          currentId={currentId}
-          meta={meta}
-          onBackToMainLine={() => goTo(backToMainLine(tree, currentId))}
-        />
+        <div className={cn(stacked && 'max-lg:order-2')}>
+          <VariationPath
+            tree={tree}
+            currentId={currentId}
+            meta={meta}
+            onBackToMainLine={() => goTo(backToMainLine(tree, currentId))}
+          />
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-col gap-[18px]">

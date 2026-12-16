@@ -9,7 +9,7 @@ import {
 } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
-import { useMoveTree, type MoveSearch } from '@/hooks';
+import { useMediaQuery, useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode, nextGivenMove } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 
@@ -61,6 +61,7 @@ function LoadedExample({
 }: ReaderExampleProps) {
   const saveTree = useSaveExampleTree(example.id);
   const [engineOn, setEngineOn] = useState(false);
+  const wide = useMediaQuery('(min-width: 1024px)');
   const moves = useMoveTree({
     initialTree: example.tree,
     search,
@@ -75,34 +76,39 @@ function LoadedExample({
   const fen = current?.fenAfter ?? moves.tree.startFen;
   const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
 
+  // Above the board, or below it on a phone, where the board comes first.
+  const heading = (
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="w-full font-semibold break-words">
+        {exampleTitle(example)}
+      </h2>
+      {!guess.asking && <EngineToggle on={engineOn} onChange={setEngineOn} />}
+      <SavePosition
+        variant="secondary"
+        fen={fen}
+        move={current}
+        source={{
+          bookId: book.id,
+          exampleId: example.id,
+          ...(example.page && { page: example.page }),
+        }}
+        nextMove={
+          guess.asking
+            ? undefined
+            : nextGivenMove(moves.tree, moves.currentId)?.san
+        }
+        drawn={drawn}
+        onSaved={clearDrawn}
+      />
+      <Button variant="ghost" onClick={onClose}>
+        All examples
+      </Button>
+    </div>
+  );
+
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="w-full font-semibold break-words">
-          {exampleTitle(example)}
-        </h2>
-        {!guess.asking && <EngineToggle on={engineOn} onChange={setEngineOn} />}
-        <SavePosition
-          variant="secondary"
-          fen={fen}
-          move={current}
-          source={{
-            bookId: book.id,
-            exampleId: example.id,
-            ...(example.page && { page: example.page }),
-          }}
-          nextMove={
-            guess.asking
-              ? undefined
-              : nextGivenMove(moves.tree, moves.currentId)?.san
-          }
-          drawn={drawn}
-          onSaved={clearDrawn}
-        />
-        <Button variant="ghost" onClick={onClose}>
-          All examples
-        </Button>
-      </div>
+      {wide && heading}
       <BoardWorkspace
         {...moves}
         {...board}
@@ -123,6 +129,7 @@ function LoadedExample({
         meta={
           example.page ? pageLabel(book, example.page).toLowerCase() : undefined
         }
+        before={!wide && heading}
       >
         {!guess.asking && (
           <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />

@@ -25,7 +25,13 @@ export function GuessToggle({ book }: { book: Book }) {
       className={on ? 'border-primary text-primary' : undefined}
     >
       <QuestionIcon aria-hidden />
-      {on ? 'Stop guessing' : 'Guess the move'}
+      {on ? (
+        'Stop guessing'
+      ) : (
+        <span>
+          Guess<span className="max-sm:sr-only"> the move</span>
+        </span>
+      )}
     </Button>
   );
 }

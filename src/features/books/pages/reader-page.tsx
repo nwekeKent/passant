@@ -29,6 +29,7 @@ export function ReaderPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
+        className="max-sm:px-4 max-sm:py-1 max-sm:[&_h1]:truncate max-sm:[&_h1]:text-body max-sm:[&_p]:hidden"
         title={book.title}
         breadcrumb={
           <>
