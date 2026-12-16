@@ -8,7 +8,7 @@
 
 Reading a chess book is slow and frustrating. You read a line of notation, set it up on a physical board, misplace a piece, reset, lose your place in the text, and by the time the position is right you've forgotten the author's point. Variations make it worse: you play out a sideline, then unwind back to the main line from memory.
 
-**Passant** removes the board-setup step. Open an EPUB or PDF, select the moves, and play through them beside the page. The board shows each position, variations branch and come back, and anything worth keeping becomes a note and later a practice card.
+**Passant** removes the board-setup step. Open an EPUB and press its moves, or select them in a PDF, and play through them beside the page. The board shows each position, variations branch and come back, and anything worth keeping becomes a note and later a practice card.
 
 The name comes from *en passant*, "in passing": the app helps you pick up what a book teaches while you read.
 
@@ -49,7 +49,7 @@ Five tabs, the same on desktop (left nav) and phone (bottom tabs):
 | **Books** | `/books` | Shelf → reader → paste moves |
 | **Notes** | `/notes` | Everything you've saved, by tag and by book |
 
-Plus `/settings`. The welcome screen in the mockups is parked; it becomes a public landing page later. The app itself opens on Home, and an empty Home shows the three ways to start (open an EPUB, paste moves, try the sample chapter).
+Plus `/settings`. The welcome screen in the mockups is parked; it becomes a public landing page later. The app itself opens on Home, and an empty Home shows the ways to start (open a book, try the sample chapter, solve puzzles, paste moves).
 
 ## 6. Features by tab
 
@@ -138,7 +138,7 @@ A calm, bookish study: warm cream paper, dark brown ink, a burnt-orange accent, 
 **Decided**
 - Name: **Passant**.
 - Books are the main feature; game import is optional.
-- EPUB and PDF both open in the reader; moves are read from what the reader selects.
+- EPUB and PDF both open in the reader; an EPUB's moves are clickable in the text, a PDF's are read from what the reader selects.
 - Five tabs: Home, Study, Analysis, Books, Notes.
 - Local-first with no backend in v1.
 - Light cream theme is the default; dark theme ships in v1 too.
@@ -147,5 +147,4 @@ A calm, bookish study: warm cream paper, dark brown ink, a burnt-orange accent, 
 **Open**
 - AI provider for paste cleanup, and whether it's user-supplied key only or a small serverless proxy.
 - Descriptive notation (P-K4) support: v2 AI-only, or a deterministic converter?
-- Which public-domain game(s) ship as the sample chapter.
 - Logo.

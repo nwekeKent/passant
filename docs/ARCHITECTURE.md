@@ -350,8 +350,8 @@ src/
 ├── lib/                         framework-free, unit-tested
 │   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
 │   ├── books/, epub/, pdf/      reading book files
-│   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, parser.worker.ts, client.ts, fixtures/
-│   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
+│   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, section.ts (examples in a chapter), table.ts (opening tables), parser.worker.ts, client.ts, fixtures/
+│   ├── sample/                  the sample chapter and the EPUB made from it
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
 │   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
 │   ├── study/                   scheduler.ts (ts-fsrs)
@@ -448,7 +448,8 @@ type Example = {
   page?: number;
   start: { fen: string; source: 'initial' | 'fen' | 'setup' | 'continued' | 'masters' };
   tree: MoveTree;                                    // see 6.2
-  anchors?: TextAnchor[];                            // epub: token span ↔ tree node
+  textStart?: number;                                // epub: where its text starts in the section (`page`)
+  fixes?: Record<number, string | null>;             // epub: corrections, by offset from textStart
   mastersGameId?: string;                            // v2
 };
 
@@ -580,6 +581,7 @@ type ParseResult = { tokens: ParsedToken[]; tree: MoveTree; firstProblem?: numbe
 - **Fixes** are the reader's answers, keyed by where the token starts: the move or moves that belong there, or `null` for "not a move". A fix goes through the same legality check. The whole text is re-read after each one. `shiftFixes` keeps them in place when the text is edited.
 - **Move numbers are evidence, not truth.** They pick the move a variation branches from and close a forgotten bracket. A number that contradicts the moves is read as a misprint only when the next number confirms it; otherwise the move is unreadable.
 - **Missing and mentioned moves.** Overview pages name replies without the move they answer. If the text skips one move ("3...g5" with no third move for White), it is flagged as missing, the candidates come from the text itself, and only moves that depend on it wait. A numbered move in a sentence that fits nowhere is marked "mentioned" and blocks nothing.
+- **Asides before the main move.** "White could try 8.Qxb7, but 8...Qb4+ follows. 8.Nc3 c6. 9.Bg5 b5. 10.Nxb5": when the numbers only fit the line that came second, that one becomes the main line and the first a variation.
 - **FEN and set-up starts** rarely carry the right move counter, so there the text's own numbering is used.
 - **Adding to an example** goes through `graft` (`lib/chess/move-tree.ts`): known moves are reused, a different first move becomes a variation, and book moves go ahead of the reader's own.
 
@@ -605,20 +607,25 @@ interface CleanupProvider {
 
 ## 8. Books from files
 
-**As built:** `lib/books/read-file.ts` tells EPUB from PDF by content, reads title and contents, and hashes the file. `lib/epub` turns a section into plain data (`BookNode`): an EPUB is an untrusted web page, so only known tags survive, and the app renders them itself. No markup, styles, scripts or links are passed through. `lib/pdf` wraps PDF.js: a canvas with a selectable text layer. In both, the reader selects text and it goes through the paste flow.
+**As built:** `lib/books/read-file.ts` tells EPUB from PDF by content, reads title and contents, and hashes the file. `lib/epub` turns a section into plain data (`BookNode`): an EPUB is an untrusted web page, so only known tags survive, and the app renders them itself. No markup, styles, scripts or links are passed through. `lib/pdf` wraps PDF.js: a canvas with a selectable text layer. In both, selected text goes through the paste flow.
 
-**Still to come for EPUBs:** the automatic pipeline below, where a chapter's moves are clickable without selecting them.
+### 8.1 Clickable moves in EPUBs
 
-### 8.1 Automatic EPUB pipeline
+1. **Lay out** (`lib/epub/text.ts`): `placeText` turns a section's `BookNode`s into plain text, one line per paragraph, and keeps the offset of every piece. Opening tables keep their place but are left blank: read across as one game they make no sense.
+2. **Read** (`lib/parser/section.ts`, in the worker): `readSection` divides the text into examples at labels ("Game 12"), and at headings or new paragraphs where the moves go back to move 1. Each goes through `parseText`.
+3. **Draw** (`book-text.tsx`): the app draws its own elements, with a `MoveToken` at each token's offsets.
+4. **Save on use:** a section is read every time it opens (about 0.1 s for 2,000 moves). An example is stored only once one of its moves is pressed, found again by `page` and `textStart`. `adoptSaved` carries saved move ids and the reader's own variations into the fresh reading, so a better parser improves books already on the shelf.
+5. **Answers:** corrections and a starting position are kept on the example and passed back in on every reading.
 
-1. **Import:** the file is stored as a Blob in `books.fileBlob`. `lib/epub` reads the spine and table of contents; one `Chapter` row per spine item with `parseState: 'pending'`. Cover image extracted if present; otherwise a generated cover.
-2. **Open a chapter (lazy):** extract text runs from the chapter XHTML in reading order. Send them to the parser worker with example context.
-3. **Find examples:** headings, "Game N", "Example N", PGN-style headers (players, event, year) and a move sequence restarting at `1.` start a new example. A diagram image or caption becomes a `TextAnchor` of type `diagram`.
-4. **Render:** the reader renders the chapter's own XHTML in a sandboxed container, styled with Passant's reader CSS (serif, `paper` ground, adjustable size). Each move token is wrapped in a `<button class="mv" data-node="…">` at its offsets. Variation blocks get the `variation` style.
-5. **Cache:** the resulting anchors and trees are saved on `examples`, so a chapter is parsed only once; `issues` counts unreadable tokens for the shelf's "6 moves need a look".
-6. **Starting positions:** an example whose first move doesn't follow from the initial position or the previous example is flagged "needs a start". The user picks one (FEN, set up, or masters lookup in v2), and the chapter re-parses.
+Pictures and figurine glyphs for pieces become letters when the section is turned into `BookNode`s.
 
-EPUB books often render figurines as images or a custom font. Step 2 maps known figurine glyphs and `<img alt="N">`-style images to letters before parsing.
+### 8.2 Opening tables
+
+`lib/parser/table.ts` works out columns from where words sit on the page. `selected-words.ts` measures the selection in the browser (cells of a real table are used as they are). The chosen column becomes ordinary text for the paste flow, so every move is checked as usual.
+
+### 8.3 Guess the move
+
+`lib/chess/guess.ts` holds the rule: a frontier on the main line, up to which moves are known. `hideAhead` cuts the tree after it, so the move list, board keys and comments can't show more. The book text uses the same frontier.
 
 ## 9. External services
 
