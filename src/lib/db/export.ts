@@ -7,6 +7,7 @@ import type {
   Example,
   Game,
   Note,
+  PuzzleAttempt,
   Review,
   SettingEntry,
 } from './types';
@@ -28,6 +29,7 @@ export type ExportFile = {
     notes: Note[];
     cards: Card[];
     reviews: Review[];
+    puzzleAttempts: PuzzleAttempt[];
     settings: SettingEntry[];
   };
 };
@@ -42,6 +44,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   'notes',
   'cards',
   'reviews',
+  'puzzleAttempts',
   'settings',
 ];
 
@@ -69,6 +72,7 @@ export async function exportData(
         notes: await db.notes.toArray(),
         cards: await db.cards.toArray(),
         reviews: await db.reviews.toArray(),
+        puzzleAttempts: await db.puzzleAttempts.toArray(),
         settings: await db.settings.toArray(),
       },
     };
