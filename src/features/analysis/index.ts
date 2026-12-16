@@ -1,1 +1,1 @@
-export { GameListPage, GamePage, PastePgnPage, type GameSearch } from './pages';
+export { GameListPage, GamePage, PastePgnPage } from './pages';

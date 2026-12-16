@@ -1,0 +1,9 @@
+{
+  "pgn": "1. e4 e5 2. Nf3 Nc6",
+  "other": [
+    ["Bb6", "unreadable"],
+    ["a6", "waiting"],
+    ["Ba4", "waiting"]
+  ],
+  "suggests": ["Bb5"]
+}

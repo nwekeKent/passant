@@ -1,6 +1,14 @@
 import { nanoid } from 'nanoid';
 
-import { fromFen, play, playUci, plyOf, START_FEN, toFen } from './position';
+import {
+  fromFen,
+  play,
+  playUci,
+  plyOf,
+  START_FEN,
+  toFen,
+  type Pos,
+} from './position';
 
 export type MoveSource = 'book' | 'user' | 'ai';
 
@@ -106,6 +114,22 @@ export type AddMoveResult =
   | { tree: MoveTree; nodeId: string; added: boolean }
   | { error: string };
 
+/** A node for a move that has just been played. */
+export function createNode(
+  { san, uci, pos }: { san: string; uci: string; pos: Pos },
+  source?: MoveSource,
+): MoveNode {
+  return {
+    id: nanoid(10),
+    san,
+    uci,
+    fenAfter: toFen(pos),
+    ply: plyOf(pos),
+    children: [],
+    ...(source && { source }),
+  };
+}
+
 /**
  * Add a move (SAN or UCI) after `parentId`. A move that's already there is
  * reused; a different one becomes a variation. Illegal moves are refused.
@@ -127,15 +151,7 @@ export function addMove(
   const existing = siblings.find((n) => n.uci === played.uci);
   if (existing) return { tree, nodeId: existing.id, added: false };
 
-  const node: MoveNode = {
-    id: nanoid(10),
-    san: played.san,
-    uci: played.uci,
-    fenAfter: toFen(played.pos),
-    ply: plyOf(played.pos),
-    children: [],
-    ...(source && { source }),
-  };
+  const node = createNode(played, source);
   return {
     tree: withChildren(tree, parentId, (children) => [...children, node]),
     nodeId: node.id,
@@ -160,6 +176,74 @@ export function promoteVariation(tree: MoveTree, id: string): MoveTree {
     children.find((c) => c.id === id)!,
     ...children.filter((c) => c.id !== id),
   ]);
+}
+
+/**
+ * Add another tree's moves after `atId`. Moves already there are reused, a
+ * different first move becomes a variation, and book moves go ahead of the
+ * player's own. Returns where the added main line ends.
+ */
+export function graft(
+  tree: MoveTree,
+  atId: NodeId,
+  addition: MoveTree,
+  source: MoveSource,
+): { tree: MoveTree; endId: NodeId } {
+  const onto = pathTo(tree, atId).at(-1);
+  if (atId !== null && !onto) throw new Error('That move is gone');
+  const ids = new Map<string, string>();
+
+  const merge = (existing: MoveNode[], added: MoveNode[]): MoveNode[] => {
+    const result = [...existing];
+    for (const node of added) {
+      const index = result.findIndex((n) => n.uci === node.uci);
+      const match = result[index];
+      const id = match?.id ?? nanoid(10);
+      ids.set(node.id, id);
+      const merged: MoveNode = {
+        ...node,
+        ...match,
+        id,
+        source: match && match.source !== 'user' ? match.source : source,
+        nags: match?.nags ?? node.nags,
+        comment: match?.comment ?? node.comment,
+        startingComment: match?.startingComment ?? node.startingComment,
+        children: merge(match?.children ?? [], node.children),
+      };
+      if (match && match.source !== 'user') {
+        result[index] = merged;
+        continue;
+      }
+      if (match) result.splice(index, 1);
+      const firstOwn = result.findIndex((n) => n.source === 'user');
+      result.splice(firstOwn === -1 ? result.length : firstOwn, 0, merged);
+    }
+    return result;
+  };
+
+  const next = withChildren(tree, atId, (c) => merge(c, addition.root));
+  const end = mainLine(addition).at(-1);
+  return {
+    tree: {
+      ...next,
+      ...(!tree.comment &&
+        atId === null &&
+        addition.comment && { comment: addition.comment }),
+    },
+    endId: end ? ids.get(end.id)! : atId,
+  };
+}
+
+/** Number of moves in the whole tree, variations included. */
+export function countMoves(tree: MoveTree): number {
+  let count = 0;
+  const stack = [...tree.root];
+  while (stack.length) {
+    const node = stack.pop()!;
+    count++;
+    stack.push(...node.children);
+  }
+  return count;
 }
 
 /* Navigation. Each returns where to go, or the same id if there's nowhere. */

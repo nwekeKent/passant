@@ -1,0 +1,163 @@
+import { useState, type ReactNode } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { useBoardKeys } from '@/hooks/use-board-keys';
+import { useEngine } from '@/hooks/use-engine';
+import type { MoveTreeState } from '@/hooks/use-move-tree';
+import {
+  backToMainLine,
+  endOfMainLine,
+  enterVariation,
+  getNode,
+  leaveVariation,
+  moveLabel,
+  nextMove,
+  previousMove,
+  type NodeId,
+} from '@/lib/chess/move-tree';
+import type { PvMove } from '@/lib/engine/uci';
+
+import { Board } from './board';
+import { BoardControls } from './board-controls';
+import { EnginePanel } from './engine-panel';
+import { EvalBar } from './eval-bar';
+import { MoveInput } from './move-input';
+import { MoveList } from './move-list';
+import { VariationPath } from './variation-path';
+
+type BoardWorkspaceProps = MoveTreeState & {
+  engineOn: boolean;
+  /** Extra context on the main line, e.g. "page 87". */
+  meta?: string;
+  /** More panels under the moves. */
+  children?: ReactNode;
+};
+
+/** Board, engine and moves for stepping through a move tree. */
+export function BoardWorkspace({
+  tree,
+  currentId,
+  goTo,
+  playMove,
+  deleteMove,
+  engineOn,
+  meta,
+  children,
+}: BoardWorkspaceProps) {
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [shown, setShown] = useState<{ move: PvMove; fen: string }>();
+
+  const current = getNode(tree, currentId);
+  const fen = current?.fenAfter ?? tree.startFen;
+  const engine = useEngine(fen, engineOn);
+  const score = engine.lines[0]?.score;
+  // A preview belongs to the position it was opened from.
+  const preview = engineOn && shown?.fen === fen ? shown.move : undefined;
+
+  // Stepping replaces the history entry, so Back doesn't undo it ply by ply.
+  const step = (id: NodeId) => {
+    setShown(undefined);
+    goTo(id, { replace: true });
+  };
+  const handlers = {
+    onPrevious: () => step(previousMove(tree, currentId)),
+    onNext: () => step(nextMove(tree, currentId)),
+    onEnterVariation: () => step(enterVariation(tree, currentId)),
+    onLeaveVariation: () => step(leaveVariation(tree, currentId)),
+    onStart: () => step(null),
+    onEnd: () => step(endOfMainLine(tree)),
+  };
+  useBoardKeys(handlers);
+
+  return (
+    <div className="grid gap-[22px] p-4 desk:p-7 sm:p-6 lg:grid-cols-[minmax(0,548px)_minmax(360px,430px)]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {engineOn && (
+          <EvalBar score={score} direction="horizontal" className="sm:hidden" />
+        )}
+        <div className="flex gap-2">
+          {engineOn && (
+            <EvalBar
+              score={score}
+              orientation={orientation}
+              className="mb-4 hidden shrink-0 sm:flex"
+            />
+          )}
+          <Board
+            fen={preview?.fenAfter ?? fen}
+            lastMove={preview?.uci ?? current?.uci}
+            highlight={preview && 'hint'}
+            orientation={orientation}
+            movable={!preview}
+            onMove={(uci) => playMove({ uci })}
+            label={current ? `After ${moveLabel(current)}` : 'Start'}
+          />
+        </div>
+
+        {preview && (
+          <div className="flex items-center gap-3 rounded-md border border-info/30 bg-info/10 px-3 py-2">
+            <p>
+              Previewing the engine's line up to{' '}
+              <span className="font-mono font-semibold">{preview.san}</span>
+            </p>
+            <Button
+              size="sm"
+              className="ml-auto"
+              onClick={() => setShown(undefined)}
+            >
+              Back to the game
+            </Button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <BoardControls
+            onStart={handlers.onStart}
+            onPrevious={handlers.onPrevious}
+            onNext={handlers.onNext}
+            onEnd={handlers.onEnd}
+            onFlip={() =>
+              setOrientation(orientation === 'white' ? 'black' : 'white')
+            }
+            atStart={currentId === null}
+            atEnd={nextMove(tree, currentId) === currentId}
+          />
+          <MoveInput
+            onMove={(move) => {
+              const error = playMove({ san: move });
+              return error && playMove({ uci: move }) ? error : undefined;
+            }}
+          />
+        </div>
+        <VariationPath
+          tree={tree}
+          currentId={currentId}
+          meta={meta}
+          onBackToMainLine={() => goTo(backToMainLine(tree, currentId))}
+        />
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-[18px]">
+        {engineOn && (
+          <EnginePanel
+            fen={fen}
+            {...engine}
+            onPreview={(move) => setShown({ move, fen })}
+          />
+        )}
+        <Card>
+          <CardHeader title="Moves" />
+          <MoveList
+            tree={tree}
+            currentId={currentId}
+            onSelect={(id) => goTo(id)}
+            onDelete={deleteMove}
+            className="max-h-[min(440px,50dvh)] px-3.5 py-3"
+          />
+        </Card>
+        {children}
+      </div>
+    </div>
+  );
+}

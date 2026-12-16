@@ -83,6 +83,14 @@
   --color-eval-white: var(--eval-white);
   --color-eval-black: var(--eval-black);
 
+  --color-cover-1: var(--cover-1);
+  --color-cover-2: var(--cover-2);
+  --color-cover-3: var(--cover-3);
+  --color-cover-4: var(--cover-4);
+  --color-cover-5: var(--cover-5);
+  --color-cover-6: var(--cover-6);
+  --color-on-cover: var(--on-cover);
+
   /* Nav switches from top bar to sidebar at 900px (DESIGN_SYSTEM.md §5.3) */
   --breakpoint-desk: 900px;
 
@@ -127,6 +135,14 @@
   --sq-selected: color-mix(in srgb, var(--ok) 55%, transparent);
   --eval-white: #ffffff;
   --eval-black: #3b352d;
+  /* Generated book covers: the same in both themes */
+  --cover-1: #6b4a35;
+  --cover-2: #3f5a4a;
+  --cover-3: #3d556b;
+  --cover-4: #7a3f3a;
+  --cover-5: #5a4a66;
+  --cover-6: #63562f;
+  --on-cover: #fffdf8;
   --shadow-board-value: 0 10px 28px rgb(70 52 30 / 0.16);
   --shadow-pop-value: 0 14px 34px rgb(70 52 30 / 0.14);
   color-scheme: light;

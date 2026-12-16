@@ -1,0 +1,9 @@
+{
+  "pgn": "1. e4 e5 2. Nf3",
+  "other": [
+    ["1.", "skipped"],
+    ["d4", "skipped"],
+    ["d5", "skipped"]
+  ],
+  "notes": ["another game starts here"]
+}

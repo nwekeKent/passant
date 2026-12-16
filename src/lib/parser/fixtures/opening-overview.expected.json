@@ -1,0 +1,12 @@
+{
+  "pgn": "1. e4 e5 2. f4 exf4 { Our first tables look at , which holds the pawn. Quieter are and . Black can also hit back by at once. Instead of } (2... d5 { is covered last. }) 3. Nf3 { White has } (3. Bc4 { , when } 3... Qh4+ { is a double-edged check. Declining with })",
+  "other": [
+    ["g5", "unreadable"],
+    ["d6", "waiting"],
+    ["Ne7", "waiting"],
+    ["d5", "waiting"],
+    ["exd5", "waiting"]
+  ],
+  "notes": ["White's move 3 is missing"],
+  "suggests": ["Nf3", "Bc4"]
+}

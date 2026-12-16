@@ -1,0 +1,9 @@
+{
+  "pgn": "1. e4 e5 { White should watch out for 2...Qh4 here. } 2. Nf3 Nc6 { and after } 3. Bb5 a6 { the plan is 9.h3 or 10.Re1 one day. } 4. Ba4",
+  "other": [
+    ["Qh4", "hint"],
+    ["h3", "hint"],
+    ["Re1", "skipped"]
+  ],
+  "notes": ["mentioned, not part of the line"]
+}

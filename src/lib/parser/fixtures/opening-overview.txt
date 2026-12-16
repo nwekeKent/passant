@@ -1,0 +1,7 @@
+1 e4 e5 2 f4 exf4
+Our first tables look at
+3 . . . g5, which holds the pawn. Quieter are 3 . . . d6 and 3 .. . Ne7.
+Black can also hit back by 3 . . . d5 4 exd5 at once.
+Instead of 3 Nf3 White has 3 Bc4, when . . . Qh4t is a
+double-edged check.
+Declining with 2 . . . d5 is covered last.
