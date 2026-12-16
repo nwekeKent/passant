@@ -24,7 +24,7 @@ Read these before writing code:
 ```bash
 pnpm install
 pnpm dev            # http://localhost:5173
-pnpm build          # tsc -b && vite build
+pnpm build          # vite build && tsc -b
 pnpm preview        # production build (test PWA/offline here)
 pnpm test           # unit tests
 pnpm test:all       # unit + Storybook browser tests
