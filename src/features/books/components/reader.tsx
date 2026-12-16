@@ -8,8 +8,8 @@ import { READER_FONT, useSettingsStore } from '@/store/settings-store';
 
 import { useOpenBook, useSaveProgress } from '../api';
 import { useSelectedText } from '../hooks/use-selected-text';
-import { exampleTitle } from '../lib/example-title';
-import { pageLabel } from '../lib/page-label';
+import { exampleTitle } from '@/lib/books/labels';
+import { pageLabel } from '@/lib/books/labels';
 import { EpubSection } from './epub-section';
 import { MissingFile } from './missing-file';
 import { PasteMoves } from './paste-moves';

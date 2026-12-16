@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { treeOf } from '@/lib/db';
 
 import { useGames } from '../api';
-import { gameMeta, gameTitle, moveCount } from '../lib/game-info';
+import { gameMeta, gameTitle, moveCount } from '@/lib/chess/game-info';
 
 const pasteLink = (
   <Link to="/analysis/new" className={buttonVariants({ variant: 'primary' })}>

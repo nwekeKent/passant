@@ -39,6 +39,8 @@ Work through the phases **in order**. Each phase ends with something usable and 
 - Variations in the reader (B4) and guess the move (B5).
 - Sample chapter (X1).
 
+**Still open** (Phase 4 went first): opening tables in columns, clickable EPUB moves (B3, B4), guess the move (B5), sample chapter (X1). Notes must hide their arrows and text while a guess is pending.
+
 **Exit:** open a real EPUB, read a chapter with the board following along, guess moves, and come back to the same move the next day.
 
 ## Phase 4 — Notes

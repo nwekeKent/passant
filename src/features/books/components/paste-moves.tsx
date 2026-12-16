@@ -12,12 +12,13 @@ import {
   type NodeId,
 } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
+import { SavePosition } from '@/features/notes';
 import { shiftFixes, type Fixes, type ParseResult } from '@/lib/parser';
 import { cn } from '@/lib/utils';
 
 import { useSavePastedMoves } from '../api';
 import { useParsedText } from '../hooks/use-parsed-text';
-import { exampleTitle } from '../lib/example-title';
+import { exampleTitle } from '@/lib/books/labels';
 import { newStart, resolveStart } from '../lib/start';
 import { ReadResults } from './read-results';
 import { StartPicker } from './start-picker';
@@ -193,6 +194,18 @@ export function PasteMoves({
             <p className="font-mono text-notation text-dim">
               {shown ? `After ${moveLabel(shown)}` : 'Starting position'}
             </p>
+            <div>
+              <SavePosition
+                variant="secondary"
+                fen={shown?.fenAfter ?? startFen}
+                move={shown}
+                source={{
+                  bookId: book.id,
+                  ...(continuing && { exampleId: continuing.example.id }),
+                  ...(pageNumber && { page: pageNumber }),
+                }}
+              />
+            </div>
           </>
         )}
         {continuing ? (

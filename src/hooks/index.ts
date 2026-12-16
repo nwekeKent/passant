@@ -4,6 +4,7 @@ export { useApplyAppearance } from './use-apply-appearance';
 export { useBoardKeys } from './use-board-keys';
 export { useEngine, type EngineState } from './use-engine';
 export { useMediaQuery } from './use-media-query';
+export { useShortcut } from './use-shortcut';
 export {
   findCurrentMove,
   parseMoveSearch,

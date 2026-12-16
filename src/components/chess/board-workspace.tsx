@@ -19,7 +19,7 @@ import {
 import type { PvMove } from '@/lib/engine/uci';
 import { cn } from '@/lib/utils';
 
-import { Board } from './board';
+import { Board, type BoardShape } from './board';
 import { BoardControls } from './board-controls';
 import { EnginePanel } from './engine-panel';
 import { EvalBar } from './eval-bar';
@@ -33,6 +33,11 @@ type BoardWorkspaceProps = MoveTreeState & {
   meta?: string;
   /** One column, for use beside a book. */
   stacked?: boolean;
+  /** Arrows from notes on this position. */
+  shapes?: BoardShape[];
+  /** Arrows being drawn on this position. */
+  drawn?: BoardShape[];
+  onDraw?: (shapes: BoardShape[]) => void;
   /** More panels under the moves. */
   children?: ReactNode;
 };
@@ -47,6 +52,9 @@ export function BoardWorkspace({
   engineOn,
   meta,
   stacked = false,
+  shapes,
+  drawn,
+  onDraw,
   children,
 }: BoardWorkspaceProps) {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
@@ -100,6 +108,9 @@ export function BoardWorkspace({
             highlight={preview && 'hint'}
             orientation={orientation}
             movable={!preview}
+            shapes={preview ? undefined : shapes}
+            drawn={preview ? undefined : drawn}
+            onDraw={preview ? undefined : onDraw}
             onMove={(uci) => playMove({ uci })}
             label={current ? `After ${moveLabel(current)}` : 'Start'}
           />

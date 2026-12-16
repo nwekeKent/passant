@@ -6,11 +6,13 @@ import { toast } from 'sonner';
 import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { buttonVariants } from '@/components/ui/button';
+import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
+import { getNode } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 
 import { useSaveExampleTree } from '../api';
-import { exampleTitle } from '../lib/example-title';
+import { exampleTitle } from '@/lib/books/labels';
 
 /** An example on the board. */
 export function ExampleBoard({
@@ -41,6 +43,9 @@ export function ExampleBoard({
         onError: () => toast("Your move couldn't be saved on this device."),
       }),
   });
+  const current = getNode(moves.tree, moves.currentId);
+  const fen = current?.fenAfter ?? moves.tree.startFen;
+  const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
 
   return (
     <>
@@ -73,14 +78,28 @@ export function ExampleBoard({
               Paste more
             </Link>
             <EngineToggle on={engineOn} onChange={setEngineOn} />
+            <SavePosition
+              fen={fen}
+              move={current}
+              source={{
+                bookId: book.id,
+                exampleId: example.id,
+                ...(example.page && { page: example.page }),
+              }}
+              drawn={drawn}
+              onSaved={clearDrawn}
+            />
           </>
         }
       />
       <BoardWorkspace
         {...moves}
+        {...board}
         engineOn={engineOn}
         meta={example.page ? `page ${example.page}` : undefined}
-      />
+      >
+        <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+      </BoardWorkspace>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-import { Board } from './board';
+import { Board, type BoardShape } from './board';
 
 type MiniBoardProps = {
   fen: string;
@@ -8,6 +8,7 @@ type MiniBoardProps = {
   label: string;
   orientation?: 'white' | 'black';
   lastMove?: string;
+  shapes?: BoardShape[];
   className?: string;
 };
 

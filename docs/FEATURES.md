@@ -141,13 +141,13 @@ From a snippet's position, query the masters explorer for top games; if the user
 
 ### N1 · Save a position — v1
 **Behaviour**
-- "Save position" (header button or `S`) on any board screen opens a side sheet: title, body (markdown), tags (autocomplete from existing), arrows/highlights from the board, and an optional "Make a practice card" toggle (on by default).
+- "Save position" (header button or `S`) on any board screen opens a side sheet: title, body (markdown), tags (autocomplete from existing), arrows/highlights from the board, and an optional "Make a practice card" toggle (on by default; comes with the scheduler in Phase 5).
 - The note stores the position key, FEN, and its source (book, example, node, page, or game and ply).
 
 **Acceptance**
-- [ ] A note saved in a book appears when the same position is reached in Analysis or another book, with its source shown.
-- [ ] Arrows drawn before saving are restored when the note is opened.
-- [ ] Notes can be edited and deleted; deleting also deletes its card after confirmation.
+- [x] A note saved in a book appears when the same position is reached in Analysis or another book, with its source shown.
+- [x] Arrows drawn before saving are restored when the note is opened.
+- [x] Notes can be edited and deleted; deleting also deletes its card after confirmation.
 
 ### N2 · Notes screen — v1
 **Behaviour**
@@ -156,8 +156,8 @@ From a snippet's position, query the masters explorer for top games; if the user
 - "Drill these n" creates a Study session filtered to the current view (v2: S3).
 
 **Acceptance**
-- [ ] Filters combine (tag + book).
-- [ ] Tag rename and merge update every note.
+- [x] Filters combine (tag + book).
+- [x] Tag rename and merge update every note.
 
 ### N3 · Search — v2
 Search box over note titles, bodies, tags, book titles; a FEN or position key typed in finds notes for that position.

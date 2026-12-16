@@ -3,12 +3,14 @@ import { toast } from 'sonner';
 
 import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { Button } from '@/components/ui/button';
+import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
+import { getNode } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 
 import { useExample, useSaveExampleTree } from '../api';
-import { exampleTitle } from '../lib/example-title';
-import { pageLabel } from '../lib/page-label';
+import { exampleTitle } from '@/lib/books/labels';
+import { pageLabel } from '@/lib/books/labels';
 
 type ReaderExampleProps = {
   book: Book;
@@ -55,25 +57,44 @@ function LoadedExample({
         onError: () => toast("Your move couldn't be saved on this device."),
       }),
   });
+  const current = getNode(moves.tree, moves.currentId);
+  const fen = current?.fenAfter ?? moves.tree.startFen;
+  const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="min-w-0 flex-1 font-semibold break-words">
+        <h2 className="w-full font-semibold break-words">
           {exampleTitle(example)}
         </h2>
         <EngineToggle on={engineOn} onChange={setEngineOn} />
+        <SavePosition
+          variant="secondary"
+          fen={fen}
+          move={current}
+          source={{
+            bookId: book.id,
+            exampleId: example.id,
+            ...(example.page && { page: example.page }),
+          }}
+          drawn={drawn}
+          onSaved={clearDrawn}
+        />
         <Button variant="ghost" onClick={onClose}>
           All examples
         </Button>
       </div>
       <BoardWorkspace
         {...moves}
+        {...board}
         stacked
         engineOn={engineOn}
         meta={
           example.page ? pageLabel(book, example.page).toLowerCase() : undefined
         }
-      />
+      >
+        <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+      </BoardWorkspace>
     </>
   );
 }
