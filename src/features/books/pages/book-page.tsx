@@ -9,8 +9,8 @@ import { useBook, useExamples } from '../api';
 import { BookActions } from '../components/book-actions';
 import { DeleteExample } from '../components/delete-example';
 import { NotFound } from '../components/not-found';
-import { exampleTitle } from '../lib/example-title';
-import { pageLabel } from '../lib/page-label';
+import { exampleTitle } from '@/lib/books/labels';
+import { pageLabel } from '@/lib/books/labels';
 
 export function BookPage({ bookId }: { bookId: number }) {
   const book = useBook(bookId);

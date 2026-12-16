@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { Example } from '@/lib/db';
 
 import { useDeleteExample } from '../api';
-import { exampleTitle } from '../lib/example-title';
+import { exampleTitle } from '@/lib/books/labels';
 
 /** Delete an example, on the second press. */
 export function DeleteExample({ example }: { example: Example }) {

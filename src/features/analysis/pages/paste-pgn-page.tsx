@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/input';
 import { parsePgn, type PgnGame } from '@/lib/chess/pgn';
 
 import { useSaveGames } from '../api';
-import { gameMeta, gameTitle, moveCount } from '../lib/game-info';
+import { gameMeta, gameTitle, moveCount } from '@/lib/chess/game-info';
 
 /** Enough to choose from without drawing thousands of rows. */
 const MAX_ROWS = 200;

@@ -9,6 +9,7 @@ import {
   toFen,
   type Pos,
 } from './position';
+import { positionKey } from './position-key';
 
 export type MoveSource = 'book' | 'user' | 'ai';
 
@@ -69,6 +70,23 @@ function lineFrom(nodes: MoveNode[]): MoveNode[] {
   const line: MoveNode[] = [];
   for (let node = nodes[0]; node; node = node.children[0]) line.push(node);
   return line;
+}
+
+/**
+ * Where a position comes up in a tree, main line first. `undefined` when it
+ * doesn't; `null` is the start.
+ */
+export function findPosition(tree: MoveTree, key: string): NodeId | undefined {
+  if (positionKey(tree.startFen) === key) return null;
+  const visit = (nodes: MoveNode[]): string | undefined => {
+    for (const node of nodes) {
+      if (positionKey(node.fenAfter) === key) return node.id;
+      const below = visit(node.children);
+      if (below) return below;
+    }
+    return undefined;
+  };
+  return visit(tree.root);
 }
 
 export function mainLine(tree: MoveTree): MoveNode[] {

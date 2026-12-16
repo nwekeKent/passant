@@ -23,5 +23,17 @@ export {
   saveProgress,
   type PastedMoves,
 } from './books';
+export {
+  cleanTags,
+  deleteNote,
+  findSources,
+  renameTag,
+  saveNote,
+  updateNote,
+  type NoteContent,
+  type NoteSource,
+  type NoteWithSource,
+  type SourceRef,
+} from './notes';
 export { savePgnGames, treeOf, type SavedGames } from './games';
 export type * from './types';
