@@ -14,7 +14,12 @@ import {
 } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
 import { SavePosition } from '@/features/notes';
-import { shiftFixes, type Fixes, type ParseResult } from '@/lib/parser';
+import {
+  shiftFixes,
+  type Fixes,
+  type OpeningTable,
+  type ParseResult,
+} from '@/lib/parser';
 import { cn } from '@/lib/utils';
 
 import { useSavePastedMoves } from '../api';
@@ -31,7 +36,7 @@ type PasteMovesProps = {
   /** Opened from here, so continuing it is the default. */
   from?: { example: Example; at: NodeId };
   /** Text selected in the book, and where. */
-  selection?: { text: string; page: number };
+  selection?: { text: string; page: number; table?: OpeningTable };
   /** One column, for use beside the book. */
   stacked?: boolean;
   onAdded: (added: { exampleId: number; nodeId: NodeId }) => void;
@@ -49,17 +54,17 @@ export function PasteMoves({
   const id = useId();
   const save = useSavePastedMoves();
 
-  const [text, setText] = useState(selection?.text ?? '');
+  const columns = selection?.table?.columns;
+  const [column, setColumn] = useState(columns ? 0 : ALL_TEXT);
+  const [text, setText] = useState(columns?.[0].text ?? selection?.text ?? '');
   const [fixes, setFixes] = useState<Fixes>({});
   const [start, setStart] = useState(() =>
     newStart(
-      from && (!selection || continuesLine(selection.text))
-        ? 'continued'
-        : 'initial',
+      from && (!selection || continuesLine(text)) ? 'continued' : 'initial',
     ),
   );
   const [selected, setSelected] = useState<NodeId>(null);
-  const [label, setLabel] = useState('');
+  const [label, setLabel] = useState(columns ? columnName(columns[0]) : '');
   /** Undefined until typed in: then the page number found is used. */
   const [pageText, setPageText] = useState<string>();
 
@@ -86,6 +91,15 @@ export function PasteMoves({
   function changeText(next: string) {
     setFixes(shiftFixes(fixes, text, next));
     setText(next);
+  }
+
+  function changeColumn(next: number) {
+    const chosen = columns?.[next];
+    setColumn(next);
+    setFixes({});
+    setSelected(null);
+    setText(chosen?.text ?? selection?.text ?? '');
+    setLabel(chosen ? columnName(chosen) : '');
   }
 
   function changeFix(at: number, fix: string | null | undefined) {
@@ -127,6 +141,31 @@ export function PasteMoves({
       )}
     >
       <Step number={1} title={selection ? 'Check the text' : 'Paste the moves'}>
+        {columns && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-column`} className="font-semibold">
+              Line of the table
+            </label>
+            <select
+              id={`${id}-column`}
+              value={column}
+              onChange={(event) => changeColumn(Number(event.target.value))}
+              className="h-9 rounded-md border border-line-strong bg-card px-2"
+            >
+              {columns.map((c, i) => (
+                <option key={i} value={i}>
+                  {columnName(c)}
+                </option>
+              ))}
+              <option value={ALL_TEXT}>Not a table: use all the text</option>
+            </select>
+            <p className="text-meta text-dim">
+              This looks like an opening table, so each column is read as a line
+              of its own. Where the top of a column is blank, its moves are the
+              same as in the column to its left.
+            </p>
+          </div>
+        )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-text`} className="sr-only">
             Moves from the book
@@ -274,6 +313,11 @@ export function PasteMoves({
     </div>
   );
 }
+
+const ALL_TEXT = -1;
+
+const columnName = ({ label }: OpeningTable['columns'][number]) =>
+  `Column ${label}`;
 
 /** Whether the text starts further on than move 1. */
 function continuesLine(text: string): boolean {

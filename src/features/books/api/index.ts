@@ -7,6 +7,7 @@ export {
 } from './use-books';
 export {
   importProblem,
+  useAddSample,
   useAttachFile,
   useDeleteBook,
   useDeleteExample,
@@ -20,4 +21,6 @@ export {
   useSaveExampleTree,
   useSavePastedMoves,
   useSaveProgress,
+  useSaveReadExample,
+  useSetGuess,
 } from './use-save-books';

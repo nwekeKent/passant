@@ -1,6 +1,13 @@
 import 'fake-indexeddb/auto';
 
-import { endOfMainLine, fenAt, mainLine } from '@/lib/chess/move-tree';
+import {
+  addMove,
+  createTree,
+  endOfMainLine,
+  fenAt,
+  mainLine,
+  type MoveTree,
+} from '@/lib/chess/move-tree';
 import { START_FEN } from '@/lib/chess/position';
 import { parseText } from '@/lib/parser/parse';
 
@@ -12,6 +19,7 @@ import {
   findBookByHash,
   savePastedMoves,
   saveProgress,
+  saveReadExample,
 } from './books';
 import { exportData } from './export';
 import { importData, parseExportFile } from './import';
@@ -167,5 +175,32 @@ describe('file books', () => {
     expect(await db.chapters.count()).toBe(1);
     expect(await db.examples.count()).toBe(1);
     expect(await db.notes.count()).toBe(1);
+  });
+});
+
+describe('examples read from the book', () => {
+  it('are kept once for each place, and updated', async () => {
+    const db = freshDb();
+    const bookId = await createPasteBook('Test', db);
+    const tree = (san: string): MoveTree => {
+      const added = addMove(createTree(), null, { san }, 'book');
+      if ('error' in added) throw new Error(added.error);
+      return added.tree;
+    };
+    const read = { bookId, page: 2, textStart: 40, title: 'Game 1' };
+    const id = await saveReadExample({ ...read, tree: tree('e4') }, db);
+    const again = await saveReadExample(
+      { ...read, tree: tree('d4'), fixes: { 4: 'd4' } },
+      db,
+    );
+    expect(again).toBe(id);
+    const other = { ...read, textStart: 90, tree: tree('c4') };
+    expect(await saveReadExample(other, db)).not.toBe(id);
+    expect(await db.examples.get(id)).toMatchObject({
+      label: 'Game 1',
+      page: 2,
+      fixes: { 4: 'd4' },
+      tree: { root: [{ san: 'd4' }] },
+    });
   });
 });

@@ -1,21 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 
+import type { Peek } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { findCurrentMove, type MoveSearch } from '@/hooks';
+import { frontierAt } from '@/lib/chess/guess';
 import type { Book, Chapter, Example } from '@/lib/db';
+import type { SectionText } from '@/lib/epub/text';
+import { readTable, type OpeningTable } from '@/lib/parser';
 import { READER_FONT, useSettingsStore } from '@/store/settings-store';
 
 import { useOpenBook, useSaveProgress } from '../api';
+import { useGuessProgress } from '../hooks/use-guess';
+import type { FoundExample } from '../hooks/use-section';
 import { useSelectedText } from '../hooks/use-selected-text';
+import { selectedWords } from '../lib/selected-words';
 import { exampleTitle } from '@/lib/books/labels';
 import { pageLabel } from '@/lib/books/labels';
-import { EpubSection } from './epub-section';
+import { EpubPage } from './epub-page';
+import { GuessToggle } from './guess-toggle';
 import { MissingFile } from './missing-file';
 import { PasteMoves } from './paste-moves';
 import { PdfPage } from './pdf-page';
 import { ReaderExample } from './reader-example';
 import { ReaderToolbar } from './reader-toolbar';
+import { SetStart } from './set-start';
 
 export type ReaderSearch = MoveSearch & {
   /** PDF page, or section of an EPUB. */
@@ -40,7 +49,17 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const selected = useSelectedText(text);
-  const [draft, setDraft] = useState<{ text: string; page: number }>();
+  const [draft, setDraft] = useState<{
+    text: string;
+    page: number;
+    table?: OpeningTable;
+  }>();
+  /** The example whose starting position is being set. */
+  const [starting, setStarting] = useState<{
+    found: FoundExample;
+    section: SectionText;
+  }>();
+  const [peek, setPeek] = useState<Peek>();
   const [zoom, setZoom] = useState(1);
   const fontSize = useSettingsStore((s) => s.readerFontSize);
   const setFontSize = useSettingsStore((s) => s.setReaderFontSize);
@@ -50,6 +69,11 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
   const page = Math.min(Math.max(search.page ?? 1, 1), pageCount);
   const example = examples.find((e) => e.id === search.example);
   const at = example && findCurrentMove(example.tree, search);
+  const guessing = useGuessProgress(!!book.guess, example, at ?? null);
+  const hidden =
+    guessing.on && example
+      ? frontierAt(example.tree, guessing.ply).next
+      : undefined;
   useSaveProgress(book.id, {
     page,
     exampleId: example?.id,
@@ -68,15 +92,22 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
     if (next === page) return;
     document.getSelection()?.removeAllRanges();
     scroller.current?.scrollTo({ top: 0 });
+    setStarting(undefined);
+    setPeek(undefined);
     go({ ...search, page: next });
   }
 
   function readSelection() {
-    setDraft({ text: selected, page });
+    setStarting(undefined);
+    setDraft({
+      text: selected,
+      page,
+      table: text.current ? readTable(selectedWords()) : undefined,
+    });
   }
 
   // On a narrow screen the board is below the page.
-  const focusPanel = draft ?? search.example;
+  const focusPanel = draft ?? starting ?? search.example;
   useEffect(() => {
     if (focusPanel) panel.current?.scrollIntoView({ block: 'nearest' });
   }, [focusPanel]);
@@ -109,10 +140,12 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
           onPage={turnTo}
           onSmaller={smaller || undefined}
           onLarger={larger || undefined}
-        />
+        >
+          <GuessToggle book={book} />
+        </ReaderToolbar>
         <div
           ref={scroller}
-          className="min-h-60 flex-1 p-4 sm:p-6 lg:overflow-y-auto"
+          className="relative min-h-60 flex-1 p-4 sm:p-6 lg:overflow-y-auto"
         >
           <div ref={text}>
             {!book.fileBlob ? (
@@ -126,9 +159,39 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
                 Opening the book…
               </p>
             ) : opened.format === 'pdf' ? (
-              <PdfPage pdf={opened.pdf} page={page} zoom={zoom} />
+              <div className="relative">
+                {hidden && (
+                  <p className="absolute inset-x-0 top-0 rounded-lg border border-dashed border-line-strong p-5 text-dim">
+                    The page is covered while you guess, so it can't give the
+                    next move away. Stop guessing to see it again.
+                  </p>
+                )}
+                <div className={hidden && 'invisible'}>
+                  <PdfPage pdf={opened.pdf} page={page} zoom={zoom} />
+                </div>
+              </div>
             ) : (
-              <EpubSection epub={opened.epub} page={page} fontSize={fontSize} />
+              <EpubPage
+                epub={opened.epub}
+                book={book}
+                page={page}
+                examples={examples}
+                fontSize={fontSize}
+                current={example}
+                at={at ?? null}
+                hidden={hidden}
+                scroller={scroller}
+                onOpen={(id, move) => {
+                  setDraft(undefined);
+                  setStarting(undefined);
+                  go({ page, example: id, ...move });
+                }}
+                onSetStart={(found, section) => {
+                  setDraft(undefined);
+                  setStarting({ found, section });
+                }}
+                onPeek={setPeek}
+              />
             )}
           </div>
         </div>
@@ -137,7 +200,9 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
             <p className="min-w-0 flex-1 text-dim">
               {selected
                 ? 'Ready to put on the board.'
-                : 'Select moves in the text to put them on the board.'}
+                : isPdf
+                  ? 'Select moves in the text to put them on the board.'
+                  : 'Press a move to see it on the board.'}
             </p>
             {selected ? (
               <Button
@@ -165,9 +230,22 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
       <section
         ref={panel}
         aria-label="Board"
-        className="flex min-w-0 flex-col gap-4 border-t border-line p-4 sm:p-6 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        className="relative flex min-w-0 flex-col gap-4 border-t border-line p-4 sm:p-6 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       >
-        {draft ? (
+        {starting ? (
+          <SetStart
+            key={`${page}:${starting.found.start}`}
+            book={book}
+            page={page}
+            {...starting}
+            from={example && { example, at: at ?? null }}
+            onCancel={() => setStarting(undefined)}
+            onSaved={(id) => {
+              setStarting(undefined);
+              go({ page, example: id });
+            }}
+          />
+        ) : draft ? (
           <>
             <div className="flex items-center gap-2">
               <h2 className="flex-1 font-semibold">
@@ -206,6 +284,8 @@ export function Reader({ book, chapters, examples, search }: ReaderProps) {
             }
             onClose={() => go({ page })}
             fallback={list}
+            guessing={guessing}
+            peek={peek}
           />
         ) : (
           list
@@ -228,11 +308,18 @@ function ExampleList({
     return (
       <>
         <h2 className="font-semibold">No moves on the board yet</h2>
-        <ol className="flex list-decimal flex-col gap-2 pl-5 text-dim">
-          <li>Find a game or a line in the book.</li>
-          <li>Drag across its moves to select them.</li>
-          <li>Press “Read selected moves” and check what was read.</li>
-        </ol>
+        {book.format === 'epub' ? (
+          <p className="text-dim">
+            Press any move in the text to put it on the board. If a game isn't
+            picked up, select its moves and press “Read selected moves”.
+          </p>
+        ) : (
+          <ol className="flex list-decimal flex-col gap-2 pl-5 text-dim">
+            <li>Find a game or a line in the book.</li>
+            <li>Drag across its moves to select them.</li>
+            <li>Press “Read selected moves” and check what was read.</li>
+          </ol>
+        )}
       </>
     );
   }

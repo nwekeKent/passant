@@ -20,8 +20,11 @@ export {
   findBookByHash,
   renameBook,
   savePastedMoves,
+  saveReadExample,
+  setGuess,
   saveProgress,
   type PastedMoves,
+  type ReadMoves,
 } from './books';
 export {
   addNoteCard,

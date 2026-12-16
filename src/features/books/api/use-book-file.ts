@@ -41,6 +41,21 @@ export function useImportBook() {
   });
 }
 
+/** The sample book (X1), added to the shelf unless it's there already. */
+export function useAddSample() {
+  return useMutation({
+    networkMode,
+    mutationFn: async (): Promise<number> => {
+      const { sampleEpub, SAMPLE_TITLE } = await import('@/lib/sample');
+      const read = await readBookFile(
+        new File([await sampleEpub()], `${SAMPLE_TITLE}.epub`),
+      );
+      const there = await findBookByHash(read.hash);
+      return there ? there.id : addFileBook(read);
+    },
+  });
+}
+
 /** What to tell the reader when an import goes wrong. */
 export function importProblem(error: unknown): string {
   if (error instanceof BookFileError) return error.message;

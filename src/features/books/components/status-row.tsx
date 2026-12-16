@@ -1,10 +1,9 @@
-import { useId, useState } from 'react';
-
 import { MoveToken } from '@/components/chess';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import type { ParsedToken, ReadRow, RowKind } from '@/lib/parser';
 import { cn } from '@/lib/utils';
+
+import { FixForm } from './fix-form';
 
 const STATE: Record<RowKind, { glyph: string; label: string; tone: string }> = {
   read: { glyph: '✓', label: 'Read:', tone: 'text-ok' },
@@ -119,68 +118,11 @@ export function StatusRow({
       {problem && (
         <FixForm
           key={problem.start}
+          className="mt-2 mb-1 ml-[22px]"
           token={problem}
           onFix={(fix) => onFix(problem, fix)}
         />
       )}
     </li>
-  );
-}
-
-function FixForm({
-  token,
-  onFix,
-}: {
-  token: ParsedToken;
-  onFix: (fix: string | null) => void;
-}) {
-  const id = useId();
-  const [value, setValue] = useState('');
-  const suggestions = token.suggestions ?? [];
-  return (
-    <form
-      className="mt-2 mb-1 ml-[22px] flex flex-wrap items-center gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (value.trim()) onFix(value.trim());
-      }}
-    >
-      <label htmlFor={id} className="text-meta text-dim">
-        {token.missing ? 'Type what comes before' : 'Type the move'}
-      </label>
-      <Input
-        id={id}
-        data-fix-input
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        className="h-8 w-28 font-mono text-notation"
-      />
-      <Button type="submit" size="sm" disabled={!value.trim()}>
-        Use this
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => onFix(null)}>
-        Not a move
-      </Button>
-      {suggestions.length > 0 && (
-        <div className="flex basis-full flex-wrap items-center gap-2">
-          <span className="text-meta text-dim">
-            {token.missing ? 'In this text:' : 'Legal here:'}
-          </span>
-          {suggestions.map((san) => (
-            <Button
-              key={san}
-              size="sm"
-              className="font-mono text-notation"
-              onClick={() => onFix(san)}
-            >
-              {san}
-            </Button>
-          ))}
-        </div>
-      )}
-    </form>
   );
 }

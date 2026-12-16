@@ -6,9 +6,12 @@ import {
   createPasteBook,
   db,
   savePastedMoves,
+  saveReadExample,
+  setGuess,
   saveProgress,
   type Book,
   type PastedMoves,
+  type ReadMoves,
 } from '@/lib/db';
 
 // These only touch this device, so they must not wait for a connection.
@@ -24,6 +27,22 @@ export function useSavePastedMoves() {
   return useMutation({
     networkMode: 'always',
     mutationFn: (pasted: PastedMoves) => savePastedMoves(pasted),
+  });
+}
+
+export function useSaveReadExample() {
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (read: () => Promise<ReadMoves>) =>
+      saveReadExample(await read()),
+  });
+}
+
+/** Remember for this book whether to guess the moves. */
+export function useSetGuess(bookId: number) {
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (guess: boolean) => setGuess(bookId, guess),
   });
 }
 
