@@ -8,7 +8,7 @@
 
 Reading a chess book is slow and frustrating. You read a line of notation, set it up on a physical board, misplace a piece, reset, lose your place in the text, and by the time the position is right you've forgotten the author's point. Variations make it worse: you play out a sideline, then unwind back to the main line from memory.
 
-**Passant** removes the board-setup step. Open an EPUB or paste moves from a PDF, and every move in the text becomes clickable. The board jumps to that position, variations branch and come back, and anything worth keeping becomes a note and later a practice card.
+**Passant** removes the board-setup step. Open an EPUB or PDF, select the moves, and play through them beside the page. The board shows each position, variations branch and come back, and anything worth keeping becomes a note and later a practice card.
 
 The name comes from *en passant*, "in passing": the app helps you pick up what a book teaches while you read.
 
@@ -20,7 +20,7 @@ The name comes from *en passant*, "in passing": the app helps you pick up what a
 ## 3. Goals
 
 - **Read with the board following along:** click any move in a book and the board is there.
-- **Get any book in:** EPUB opens directly; anything else (PDF, websites) goes through a forgiving paste box.
+- **Get any book in:** EPUB and PDF open directly; anything else goes through a forgiving paste box.
 - **Think while reading:** guess-the-move, and an engine that stays hidden until asked for.
 - **Keep what you learn:** notes attached to positions, so a note comes back wherever that position appears.
 - **Remember it later:** saved positions become spaced-repetition practice.
@@ -32,7 +32,7 @@ The name comes from *en passant*, "in passing": the app helps you pick up what a
 - Not a replacement for Lichess. Passant uses Lichess for the board, engine and data, and links out for anything Lichess already does well.
 - No hosting or sharing of books. Books stay on the user's device; the public demo uses public-domain games only.
 - No accounts, sync or backend in v1.
-- No direct PDF rendering in v1 (paste instead), no OCR, no diagram photo recognition.
+- No OCR (scanned PDFs need a text layer), no diagram photo recognition.
 - Desktop first. Phone layouts exist for Study and reading, but the full reader is a desktop experience.
 
 ---
@@ -66,7 +66,7 @@ Full behaviour and acceptance criteria are in `FEATURES.md`. Tags: **v1** first 
 - **v2** Book diagrams checked against the moves played
 - **v2** Author-vs-engine flags, revealed only when you reach the move
 - **v2** Find the full game behind a snippet in the Lichess masters database
-- **later** Open PDFs directly; diagram photos; flag outdated theory against current master play
+- **later** Diagram photos; flag outdated theory against current master play
 
 ### Study
 - **v1** Saved positions become FSRS-scheduled cards; daily queue with "find the move" and "recall the note" cards; any card opens at its source (book page or game)
@@ -136,7 +136,7 @@ A calm, bookish study: warm cream paper, dark brown ink, a burnt-orange accent, 
 **Decided**
 - Name: **Passant**.
 - Books are the main feature; game import is optional.
-- EPUB first; PDFs come in through the paste box.
+- EPUB and PDF both open in the reader; moves are read from what the reader selects.
 - Five tabs: Home, Study, Analysis, Books, Notes.
 - Local-first with no backend in v1.
 - Light cream theme is the default; dark theme ships in v1 too.

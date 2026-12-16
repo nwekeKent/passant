@@ -13,8 +13,8 @@ import type {
 
 export const EXPORT_APP_ID = 'passant';
 
-/** A stored book without its EPUB blob (blobs are optional, added in X4). */
-export type ExportedBook = Omit<Book, 'epubBlob'>;
+/** A stored book without its file (files are optional, added in X4). */
+export type ExportedBook = Omit<Book, 'fileBlob'>;
 
 export type ExportFile = {
   app: typeof EXPORT_APP_ID;
@@ -55,7 +55,7 @@ export async function exportData(
 ): Promise<ExportFile> {
   return db.transaction('r', EXPORT_TABLES, async () => {
     const books = (await db.books.toArray()).map(
-      ({ epubBlob: _blob, ...book }) => book,
+      ({ fileBlob: _blob, ...book }) => book,
     );
     return {
       app: EXPORT_APP_ID,

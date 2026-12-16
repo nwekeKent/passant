@@ -103,6 +103,18 @@ Three steps on one screen (see `Paste.dc.html`):
 - [ ] An invalid FEN shows the exact problem ("two white kings").
 - [ ] The board editor can't produce an illegal position (e.g. side not to move in check).
 
+### B12 · PDF import and reading by selection — v1
+**Behaviour**
+- A PDF opens as printed, with its text selectable, and the board beside it. Pages, zoom, and the PDF's own contents list.
+- In PDFs and EPUBs, selecting text offers "Read selected moves": the paste steps (B6) with the text, page and starting point filled in. A selection that starts after move 1 continues the example on the board.
+- Reading position (page, example, move) is remembered per book.
+
+**Acceptance**
+- [x] A game that runs over a page break can be read in two selections into one example.
+- [x] Locked, damaged and non-book files give a clear message.
+- [x] A page without text says so.
+- [ ] Opening tables in columns can be read line by line.
+
 ### B8 · AI cleanup — v2
 **Behaviour**
 - When the paste or reader has unreadable tokens and an AI key is set, a "Fix n with AI" button appears. It sends only the snippet and current FEN.
@@ -276,7 +288,6 @@ With Lichess connected, export a book chapter (its examples as study chapters, w
 
 ## Later
 
-- Open PDFs directly (PDF.js text layer → same parser).
 - Diagram photo → position.
 - Outdated-theory flags (book move vs current master statistics).
 - Themed Lichess puzzles after a chapter.

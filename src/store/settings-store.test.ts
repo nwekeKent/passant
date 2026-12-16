@@ -6,11 +6,16 @@ describe('settings store', () => {
     useSettingsStore.setState({ theme: 'light', accent: 'orange' });
   });
 
-  it('persists theme and accent', () => {
+  it('persists theme, accent and reading size', () => {
     useSettingsStore.getState().setTheme('dark');
     useSettingsStore.getState().setAccent('green');
+    useSettingsStore.getState().setReaderFontSize(18);
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!);
-    expect(saved.state).toEqual({ theme: 'dark', accent: 'green' });
+    expect(saved.state).toEqual({
+      theme: 'dark',
+      accent: 'green',
+      readerFontSize: 18,
+    });
   });
 
   it('ignores unknown values when rehydrating', async () => {

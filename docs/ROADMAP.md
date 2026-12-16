@@ -31,9 +31,11 @@ Work through the phases **in order**. Each phase ends with something usable and 
 
 **Exit:** paste moves copied from one of your PDFs, fix anything flagged, and step through them as a book example.
 
-## Phase 3 — Reader and EPUB
-- EPUB import (B2) with lazy per-chapter parsing and the shelf (B1).
-- Reader (B3): rendered chapter text with MoveTokens, board sync, hint tokens, font size, progress saving.
+## Phase 3 — Reader, EPUB and PDF
+- EPUB (B2) and PDF (B12) import, and the shelf (B1).
+- Reading beside the board: select moves in the book, check them, play through them (B12).
+- Opening tables laid out in columns (B12).
+- Reader for EPUBs (B3): rendered chapter text with MoveTokens, board sync, hint tokens, font size, progress saving.
 - Variations in the reader (B4) and guess the move (B5).
 - Sample chapter (X1).
 

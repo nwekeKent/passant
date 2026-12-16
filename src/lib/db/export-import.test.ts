@@ -32,7 +32,7 @@ async function seed(db: PassantDB) {
     title: 'My System',
     format: 'paste',
     coverColor: 2,
-    epubBlob: new Blob(['epub']),
+    fileBlob: new Blob(['epub']),
     progress: { pct: 10 },
     createdAt: 1,
     updatedAt: 1,
@@ -103,7 +103,7 @@ describe('export', () => {
       reviews: 1,
       settings: 1,
     });
-    expect(file.tables.books[0]).not.toHaveProperty('epubBlob');
+    expect(file.tables.books[0]).not.toHaveProperty('fileBlob');
     // survives a JSON round trip
     expect(parseExportFile(JSON.stringify(file))).toEqual(file);
   });
@@ -162,8 +162,8 @@ describe('import', () => {
     await importData(db, await exportData(db));
     const [original, imported] = await db.books.toArray();
     // jsdom's structured clone can't keep a real Blob, so check presence only
-    expect(original).toHaveProperty('epubBlob');
-    expect(imported).not.toHaveProperty('epubBlob');
+    expect(original).toHaveProperty('fileBlob');
+    expect(imported).not.toHaveProperty('fileBlob');
   });
 });
 

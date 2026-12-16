@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 
-import { db, type Book, type Example } from '@/lib/db';
+import { db, type Book, type Chapter, type Example } from '@/lib/db';
 
 // Lists are undefined while loading. Single records are also null when
 // there's no such record.
@@ -41,4 +41,14 @@ export function useExample(
     const example = Number.isInteger(id) && (await db.examples.get(id!));
     return example && example.bookId === bookId ? example : null;
   }, [bookId, id]);
+}
+
+export function useChapters(bookId: number): Chapter[] | undefined {
+  return useLiveQuery(
+    async () =>
+      Number.isInteger(bookId)
+        ? db.chapters.where({ bookId }).sortBy('order')
+        : [],
+    [bookId],
+  );
 }
