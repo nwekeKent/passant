@@ -309,7 +309,8 @@ Base: **`nwekeKent/react-tanstack-starter`** (Vite, React, TypeScript, TanStack 
 | Local DB | `dexie` + `dexie-react-hooks` | `useLiveQuery` for reactive reads. |
 | Settings | `zustand` + `persist` | Theme, accent, reader font size, engine depth, AI key reference. |
 | Remote data | `@tanstack/react-query` | Already in the template. **Keep it**: Passant does call Lichess, Chess.com and Open Library. |
-| EPUB | `epubjs` | If it misbehaves with Vite, fall back to `jszip` + `DOMParser` (an EPUB is zipped XHTML). |
+| EPUB | `jszip` + `DOMParser` | An EPUB is zipped XHTML. `epubjs` renders into iframes, which rule 11 doesn't allow. |
+| PDF | `pdfjs-dist` | The `legacy` build, for older browsers. Its fonts, character maps and decoders are served under `/pdf/`. Loaded only when a PDF is opened. |
 | Spaced repetition | `ts-fsrs` | |
 | Worker RPC | `comlink` | For the parser and analysis workers. |
 | PWA | `vite-plugin-pwa` | Precache the shell, fonts and the Stockfish WASM. |
@@ -348,6 +349,7 @@ src/
 ├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-online.ts
 ├── lib/                         framework-free, unit-tested
 │   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
+│   ├── books/, epub/, pdf/      reading book files
 │   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, parser.worker.ts, client.ts, fixtures/
 │   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
@@ -388,7 +390,8 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/analysis/$gameId?ply=24` | Game on the board at a ply |
 | `/books` | Shelf |
 | `/books/$bookId` | Book overview: chapters, examples, progress |
-| `/books/$bookId/read/$exampleId?node=…` | Reader at a move-tree node |
+| `/books/$bookId/read?page=…&example=…&node=…` | Book beside the board (EPUB, PDF). Without a page: where reading stopped |
+| `/books/$bookId/read/$exampleId?node=…` | One example on the board, for books without a file |
 | `/books/$bookId/paste?example=…&ply=…` | Paste moves as a new example, or into one at a move |
 | `/notes?tag=…&book=…` | Notes |
 | `/settings` | Settings |
@@ -419,9 +422,10 @@ settings:  'key'                     // things that must not live in localStorag
 ```ts
 type Book = {
   id: number; title: string; author?: string; isbn?: string;
-  format: 'epub' | 'paste';
+  format: 'epub' | 'pdf' | 'paste';
   coverBlobId?: number; coverColor: number;          // generated cover
-  epubBlob?: Blob;                                   // stays local
+  fileBlob?: Blob;                                   // the EPUB or PDF; stays local, not in exports
+  fileHash?: string; pageCount?: number;             // pages, or sections of an EPUB
   progress: { exampleId?: number; nodeId?: string; page?: number; pct: number };
   createdAt: number; updatedAt: number;
 };
@@ -429,6 +433,7 @@ type Book = {
 type Chapter = {
   id: number; bookId: number; order: number; title: string;
   epubHref?: string;                                 // spine item
+  page?: number;                                     // where it starts
   parseState: 'pending' | 'ready' | 'needs-review';
   issues: number;                                    // unreadable tokens
 };
@@ -586,9 +591,15 @@ interface CleanupProvider {
 - Suggestions are never auto-applied. Accepted moves get `source: 'ai'` on their tree node.
 - Default implementation: the user's own API key, stored in the `settings` table (not localStorage), sent directly from the browser. For Anthropic's API this needs the `anthropic-dangerous-direct-browser-access: true` header; check the provider's docs at build time. A serverless proxy is a later option.
 
-## 8. EPUB pipeline
+## 8. Books from files
 
-1. **Import:** the file is stored as a Blob in `books.epubBlob`. epub.js reads the spine and table of contents; one `Chapter` row per spine item with `parseState: 'pending'`. Cover image extracted if present; otherwise a generated cover.
+**As built:** `lib/books/read-file.ts` tells EPUB from PDF by content, reads title and contents, and hashes the file. `lib/epub` turns a section into plain data (`BookNode`): an EPUB is an untrusted web page, so only known tags survive, and the app renders them itself. No markup, styles, scripts or links are passed through. `lib/pdf` wraps PDF.js: a canvas with a selectable text layer. In both, the reader selects text and it goes through the paste flow.
+
+**Still to come for EPUBs:** the automatic pipeline below, where a chapter's moves are clickable without selecting them.
+
+### 8.1 Automatic EPUB pipeline
+
+1. **Import:** the file is stored as a Blob in `books.fileBlob`. `lib/epub` reads the spine and table of contents; one `Chapter` row per spine item with `parseState: 'pending'`. Cover image extracted if present; otherwise a generated cover.
 2. **Open a chapter (lazy):** extract text runs from the chapter XHTML in reading order. Send them to the parser worker with example context.
 3. **Find examples:** headings, "Game N", "Example N", PGN-style headers (players, event, year) and a move sequence restarting at `1.` start a new example. A diagram image or caption becomes a `TextAnchor` of type `diagram`.
 4. **Render:** the reader renders the chapter's own XHTML in a sandboxed container, styled with Passant's reader CSS (serif, `paper` ground, adjustable size). Each move token is wrapped in a `<button class="mv" data-node="…">` at its offsets. Variation blocks get the `variation` style.

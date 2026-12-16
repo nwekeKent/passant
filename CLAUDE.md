@@ -2,7 +2,7 @@
 
 ## What this is
 
-Passant is a **local-first chess study web app built around reading chess books**. Open an EPUB or paste moves from a PDF and every move becomes clickable: the board follows along, variations branch and return, positions you save become notes and spaced-repetition practice. It uses Lichess's open-source board (`chessground`) and rules (`chessops`), Stockfish in the browser, and optional Lichess / Chess.com data. **No backend, no account required.**
+Passant is a **local-first chess study web app built around reading chess books**. Open an EPUB or PDF, or paste moves, and every move becomes clickable: the board follows along, variations branch and return, positions you save become notes and spaced-repetition practice. It uses Lichess's open-source board (`chessground`) and rules (`chessops`), Stockfish in the browser, and optional Lichess / Chess.com data. **No backend, no account required.**
 
 Read these before writing code:
 

@@ -2,9 +2,9 @@
 
 Read chess books with the board following along.
 
-Open an EPUB or paste moves from a PDF, and every move becomes clickable: the board jumps to that position, variations branch and come back, and the positions you save become notes and spaced-repetition practice. Local-first, no account needed.
+Open an EPUB or PDF, select the moves, and play through them beside the page: variations branch and come back, and the positions you save become notes and spaced-repetition practice. Local-first, no account needed.
 
-> Status: Phase 2 (parser and paste). See the docs below, then [`docs/ROADMAP.md`](docs/ROADMAP.md) for the build order.
+> Status: Phase 3 (reader, EPUB and PDF), in progress. See the docs below, then [`docs/ROADMAP.md`](docs/ROADMAP.md) for the build order.
 
 ## Docs
 
