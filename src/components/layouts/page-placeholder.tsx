@@ -13,7 +13,7 @@ export function PagePlaceholder({
   return (
     <div className="p-6 desk:p-7">
       <Card variant="dashed" className="max-w-2xl px-6 py-8">
-        <p className="overline text-muted-foreground">Coming in {phase}</p>
+        <p className="eyebrow text-muted-foreground">Coming in {phase}</p>
         <div className="mt-2 text-dim">{children}</div>
       </Card>
     </div>

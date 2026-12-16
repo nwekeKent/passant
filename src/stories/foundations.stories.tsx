@@ -70,7 +70,7 @@ export const Colours: Story = {
     <div className="flex flex-col gap-6">
       {GROUPS.map((group) => (
         <section key={group.title}>
-          <h2 className="mb-3 overline text-muted-foreground">{group.title}</h2>
+          <h2 className="mb-3 eyebrow text-muted-foreground">{group.title}</h2>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
             {group.swatches.map(({ token, use, text }) => (
               <li
@@ -131,7 +131,7 @@ export const Typography: Story = {
       <p className="text-meta text-muted-foreground">
         Meta · sans 12. Captions, hints.
       </p>
-      <p className="overline text-muted-foreground">
+      <p className="eyebrow text-muted-foreground">
         Overline · continue reading
       </p>
       <p className="font-mono text-notation font-semibold">

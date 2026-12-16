@@ -1,4 +1,10 @@
-export { Board, BoardEditor, MiniBoard, type BoardProps } from './board';
+export {
+  Board,
+  BoardEditor,
+  MiniBoard,
+  type BoardProps,
+  type BoardShape,
+} from './board';
 export { BoardControls } from './board-controls';
 export { BoardWorkspace } from './board-workspace';
 export { EnginePanel } from './engine-panel';

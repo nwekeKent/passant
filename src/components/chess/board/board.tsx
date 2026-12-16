@@ -14,13 +14,19 @@ import { cn } from '@/lib/utils';
 
 import { PromotionPicker, type PromotionPiece } from './promotion-picker';
 
+/** An arrow, or a circle when there's no `dest`. */
+export type BoardShape = { orig: string; dest?: string; brush: string };
+
 export type BoardProps = {
   fen: string;
   orientation?: 'white' | 'black';
   /** The move that led here, as UCI. Its squares are marked. */
   lastMove?: string;
-  /** Arrows and circles drawn on the board. */
-  shapes?: DrawShape[];
+  /** Arrows and circles that can't be changed here. */
+  shapes?: BoardShape[];
+  /** The user's own, drawn by dragging with the right mouse button. */
+  drawn?: BoardShape[];
+  onDraw?: (shapes: BoardShape[]) => void;
   /** Let the side to move play a move. Only legal moves are possible. */
   movable?: boolean;
   onMove?: (uci: string) => void;
@@ -37,6 +43,8 @@ export function Board({
   orientation = 'white',
   lastMove,
   shapes,
+  drawn,
+  onDraw,
   movable = false,
   onMove,
   highlight,
@@ -48,6 +56,12 @@ export function Board({
   const api = useRef<Api>(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [promotion, setPromotion] = useState<{ uci: string; fen: string }>();
+
+  const canDraw = !!onDraw;
+  const handleDraw = useRef(onDraw);
+  useEffect(() => {
+    handleDraw.current = onDraw;
+  });
 
   const pos = useMemo(() => fromFen(fen), [fen]);
 
@@ -79,7 +93,11 @@ export function Board({
       premovable: { enabled: false },
       draggable: { enabled: movable },
       selectable: { enabled: movable },
-      drawable: { enabled: false, autoShapes: shapes ?? [] },
+      drawable: {
+        enabled: canDraw,
+        autoShapes: (shapes ?? []) as DrawShape[],
+        shapes: [...(drawn ?? [])] as DrawShape[],
+      },
     };
   }, [
     fen,
@@ -91,6 +109,8 @@ export function Board({
     movable,
     reducedMotion,
     shapes,
+    drawn,
+    canDraw,
   ]);
 
   // Chessground keeps the first handler it's given, so it goes through a ref.
@@ -107,7 +127,8 @@ export function Board({
     };
   });
 
-  // `viewOnly` decides which listeners chessground binds, only at creation.
+  // `viewOnly` and `drawable` decide which listeners chessground binds, only
+  // at creation.
   useEffect(() => {
     if (!element.current) return;
     const ground = Chessground(element.current, {
@@ -117,13 +138,24 @@ export function Board({
       movable: {
         events: { after: (from, to) => handleMove.current?.(from, to) },
       },
+      drawable: {
+        enabled: canDraw,
+        onChange: (next) =>
+          handleDraw.current?.(
+            next.map(({ orig, dest, brush }) => ({
+              orig,
+              ...(dest && { dest }),
+              brush: brush ?? 'green',
+            })),
+          ),
+      },
     });
     api.current = ground;
     return () => {
       ground.destroy();
       api.current = null;
     };
-  }, [movable, coordinates]);
+  }, [movable, coordinates, canDraw]);
 
   useEffect(() => {
     api.current?.set(config);

@@ -35,7 +35,7 @@ const START_OPTIONS: StartOption[] = [
 export function HomePage() {
   return (
     <div className="mx-auto w-full max-w-5xl p-6 desk:p-7">
-      <p className="overline text-muted-foreground">Get started</p>
+      <p className="eyebrow text-muted-foreground">Get started</p>
       <h1 className="mt-1 font-serif text-display font-semibold">
         Read with the board following along
       </h1>

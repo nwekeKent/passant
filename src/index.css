@@ -209,7 +209,8 @@
   --accent-hover: #f0a99f;
 }
 
-@utility overline {
+/* Not "overline": Tailwind has one, and it draws a line. */
+@utility eyebrow {
   font-size: var(--text-overline);
   line-height: var(--text-overline--line-height);
   letter-spacing: var(--text-overline--letter-spacing);
