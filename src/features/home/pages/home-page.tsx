@@ -1,14 +1,16 @@
 import { Link } from '@tanstack/react-router';
 import {
   BookOpenIcon,
+  BookOpenTextIcon,
   ClipboardTextIcon,
   PuzzlePieceIcon,
   type Icon,
 } from '@phosphor-icons/react';
 
 import { PageHeader } from '@/components/layouts/page-header';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { useOpenSample } from '@/features/books';
 import { DueToday } from '@/features/study';
 
 import { useHome } from '../api';
@@ -17,7 +19,8 @@ import { RecentNotes } from '../components/recent-notes';
 
 type StartOption = {
   icon: Icon;
-  to: '/books' | '/study';
+  /** Without one, it opens the sample chapter. */
+  to?: '/books' | '/study';
   title: string;
   body: string;
   action: string;
@@ -29,9 +32,15 @@ const START_OPTIONS: StartOption[] = [
     icon: BookOpenIcon,
     to: '/books',
     title: 'Open an EPUB or PDF',
-    body: 'Read it with the board alongside: select moves and play through them. The file stays on this device.',
+    body: 'Read it with the board alongside and play through its moves. The file stays on this device.',
     action: 'Import a book',
     primary: true,
+  },
+  {
+    icon: BookOpenTextIcon,
+    title: 'Try the sample chapter',
+    body: 'Three short games with notes. Press any move to see it on the board, or guess what comes next.',
+    action: 'Open the sample',
   },
   {
     icon: PuzzlePieceIcon,
@@ -84,6 +93,7 @@ export function HomePage() {
 }
 
 function Welcome() {
+  const { openSample, isPending } = useOpenSample();
   return (
     <div className="mx-auto w-full max-w-5xl p-6 desk:p-7">
       <p className="eyebrow text-muted-foreground">Get started</p>
@@ -95,7 +105,7 @@ function Welcome() {
         is needed.
       </p>
 
-      <ul className="mt-6 grid gap-[18px] md:grid-cols-3">
+      <ul className="mt-6 grid gap-[18px] sm:grid-cols-2">
         {START_OPTIONS.map(
           ({ icon: Icon, to, title, body, action, primary }) => (
             <li key={title}>
@@ -105,15 +115,25 @@ function Welcome() {
                   {title}
                 </h2>
                 <p className="mt-1 mb-5 text-dim">{body}</p>
-                <Link
-                  to={to}
-                  className={buttonVariants({
-                    variant: primary ? 'primary' : 'secondary',
-                    className: 'mt-auto self-start',
-                  })}
-                >
-                  {action}
-                </Link>
+                {to ? (
+                  <Link
+                    to={to}
+                    className={buttonVariants({
+                      variant: primary ? 'primary' : 'secondary',
+                      className: 'mt-auto self-start',
+                    })}
+                  >
+                    {action}
+                  </Link>
+                ) : (
+                  <Button
+                    className="mt-auto self-start"
+                    disabled={isPending}
+                    onClick={openSample}
+                  >
+                    {action}
+                  </Button>
+                )}
               </Card>
             </li>
           ),
