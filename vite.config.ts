@@ -5,7 +5,7 @@ import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import tailwindcss from '@tailwindcss/vite';
 
 // https://vite.dev/config/
-import { createReadStream, readFileSync } from 'node:fs';
+import { createReadStream, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,40 +23,62 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
 };
 
-// Stockfish finds its .wasm by its own file name and starts its threads from
-// its own URL, so the files are served as they are, unhashed, under /engine/.
-const ENGINE_FILES = [
-  'stockfish-19-lite.js',
-  'stockfish-19-lite.wasm',
-  'stockfish-19-lite-single.js',
-  'stockfish-19-lite-single.wasm',
-];
+const require = createRequire(import.meta.url);
 
-function engineAssets(): Plugin {
-  const require = createRequire(import.meta.url);
-  const source = (file: string) => require.resolve(`stockfish/bin/${file}`);
+// Files a library loads by its own names at run time, so they're served as
+// they are, unhashed. Stockfish finds its .wasm and starts its threads from its
+// own URL; PDF.js needs fonts, character maps and image decoders.
+const pdfRoot = path.dirname(require.resolve('pdfjs-dist/package.json'));
+const PDF_DECODERS = /^(jbig2|openjpeg|qcms)/;
+const STATIC_FILES = new Map<string, string>([
+  ...[
+    'stockfish-19-lite.js',
+    'stockfish-19-lite.wasm',
+    'stockfish-19-lite-single.js',
+    'stockfish-19-lite-single.wasm',
+  ].map((file): [string, string] => [
+    `engine/${file}`,
+    require.resolve(`stockfish/bin/${file}`),
+  ]),
+  ...['cmaps', 'standard_fonts', 'wasm'].flatMap((folder) =>
+    readdirSync(path.join(pdfRoot, folder))
+      .filter((file) => folder !== 'wasm' || PDF_DECODERS.test(file))
+      .map((file): [string, string] => [
+        `pdf/${folder}/${file}`,
+        path.join(pdfRoot, folder, file),
+      ]),
+  ),
+]);
+
+const CONTENT_TYPES: Record<string, string> = {
+  '.js': 'text/javascript',
+  '.wasm': 'application/wasm',
+};
+
+function staticAssets(): Plugin {
   return {
-    name: 'passant-engine-assets',
+    name: 'passant-static-assets',
     configureServer(server) {
-      server.middlewares.use('/engine', (req, res, next) => {
-        const file = req.url?.slice(1).split('?')[0] ?? '';
-        if (!ENGINE_FILES.includes(file)) return next();
-        for (const [name, value] of Object.entries(isolationHeaders)) {
-          res.setHeader(name, value);
+      server.middlewares.use((req, res, next) => {
+        const name = decodeURIComponent(req.url?.slice(1).split('?')[0] ?? '');
+        const source = STATIC_FILES.get(name);
+        if (!source) return next();
+        for (const [header, value] of Object.entries(isolationHeaders)) {
+          res.setHeader(header, value);
         }
         res.setHeader(
           'Content-Type',
-          file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+          CONTENT_TYPES[path.extname(name)] ?? 'application/octet-stream',
         );
-        createReadStream(source(file)).pipe(res);
+        createReadStream(source).pipe(res);
       });
     },
     generateBundle() {
-      for (const file of ENGINE_FILES) {
+      for (const [fileName, source] of STATIC_FILES) {
         this.emitFile({
           type: 'asset',
-          fileName: `engine/${file}`,
-          source: readFileSync(source(file)),
+          fileName,
+          source: readFileSync(source),
         });
       }
     },
@@ -76,7 +98,7 @@ export default defineConfig({
     TanStackRouterVite({ autoCodeSplitting: true }),
     react(),
     tailwindcss(),
-    engineAssets(),
+    staticAssets(),
   ],
   test: {
     projects: [
