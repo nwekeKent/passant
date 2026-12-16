@@ -1,5 +1,7 @@
 import { graft, type MoveTree, type NodeId } from '@/lib/chess/move-tree';
 
+import type { BookFile } from '@/lib/books';
+
 import { db as defaultDb, type PassantDB } from './schema';
 import type { Book, Chapter, Example, New } from './types';
 
@@ -40,6 +42,134 @@ async function addChapter(db: PassantDB, bookId: number): Promise<number> {
   return db.chapters.add(chapter as Chapter);
 }
 
+/** Put an imported EPUB or PDF on the shelf, file included. */
+export async function addFileBook(
+  { info, title, hash, blob }: BookFile,
+  db: PassantDB = defaultDb,
+  now = Date.now(),
+): Promise<number> {
+  return db.transaction('rw', db.books, db.chapters, async () => {
+    const book: New<Book> = {
+      title,
+      ...(info.author && { author: info.author }),
+      ...(info.isbn && { isbn: info.isbn }),
+      format: info.format,
+      coverColor: (await db.books.count()) % COVER_COLORS,
+      fileBlob: blob,
+      fileHash: hash,
+      pageCount: info.pageCount,
+      progress: { pct: 0, page: 1 },
+      createdAt: now,
+      updatedAt: now,
+    };
+    const bookId = await db.books.add(book as Book);
+    const chapters = info.chapters.length
+      ? info.chapters
+      : [{ title: 'Whole book', page: 1 }];
+    await db.chapters.bulkAdd(
+      chapters.map(
+        (chapter, order) =>
+          ({
+            ...chapter,
+            bookId,
+            order,
+            parseState: 'ready',
+            issues: 0,
+          }) satisfies New<Chapter> as Chapter,
+      ),
+    );
+    return bookId;
+  });
+}
+
+export async function findBookByHash(
+  hash: string,
+  db: PassantDB = defaultDb,
+): Promise<Book | undefined> {
+  return db.books.filter((book) => book.fileHash === hash).first();
+}
+
+/** Give a book its file back, e.g. after an import from another device. */
+export async function attachFile(
+  bookId: number,
+  file: Blob,
+  hash: string,
+  db: PassantDB = defaultDb,
+): Promise<boolean> {
+  const book = await db.books.get(bookId);
+  if (!book || (book.fileHash && book.fileHash !== hash)) return false;
+  await db.books.update(bookId, { fileBlob: file, fileHash: hash });
+  return true;
+}
+
+export async function renameBook(
+  bookId: number,
+  title: string,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  const name = title.trim();
+  if (!name) throw new Error('A book needs a title');
+  await db.books.update(bookId, { title: name });
+}
+
+/**
+ * Remove a book with its chapters, examples and practice cards. Notes stay:
+ * they're the reader's own, and come back wherever the position does.
+ */
+export async function deleteBook(
+  bookId: number,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.books, db.chapters, db.examples, db.notes, db.cards],
+    async () => {
+      const noteIds = await db.notes.where({ bookId }).primaryKeys();
+      await db.cards
+        .filter(
+          (card) => card.kind !== 'blunder' && noteIds.includes(card.refId),
+        )
+        .delete();
+      await db.examples.where({ bookId }).delete();
+      await db.chapters.where({ bookId }).delete();
+      await db.books.delete(bookId);
+    },
+  );
+}
+
+export async function deleteExample(
+  exampleId: number,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  await db.examples.delete(exampleId);
+}
+
+/** Remember where reading stopped. */
+export async function saveProgress(
+  bookId: number,
+  { page, exampleId, nodeId }: Omit<Book['progress'], 'pct'>,
+  db: PassantDB = defaultDb,
+  now = Date.now(),
+): Promise<void> {
+  const book = await db.books.get(bookId);
+  if (!book) return;
+  const { pageCount } = book;
+  // On page 1 nothing has been read yet; on the last, all of it.
+  const pct =
+    page && pageCount && pageCount > 1
+      ? Math.round(((page - 1) / (pageCount - 1)) * 100)
+      : book.progress.pct;
+  await db.books.update(bookId, {
+    progress: {
+      pct,
+      ...(page && { page }),
+      ...(exampleId && { exampleId }),
+      ...(nodeId && { nodeId }),
+    },
+    updatedAt: now,
+  });
+}
+
 export type PastedMoves = {
   bookId: number;
   tree: MoveTree;
@@ -78,7 +208,12 @@ export async function savePastedMoves(
         await db.examples.put({ ...example, tree: grafted.tree });
       } else {
         const chapters = await db.chapters.where({ bookId }).sortBy('order');
-        const chapterId = chapters.at(-1)?.id ?? (await addChapter(db, bookId));
+        // In a book with pages, the chapter that page is in.
+        const { page } = pasted;
+        const chapter =
+          chapters.findLast((c) => page && c.page && c.page <= page) ??
+          (page && book.pageCount ? chapters[0] : chapters.at(-1));
+        const chapterId = chapter?.id ?? (await addChapter(db, bookId));
         const order = await db.examples.where({ bookId }).count();
         const empty: MoveTree = { startFen: pasted.tree.startFen, root: [] };
         const grafted = graft(empty, null, pasted.tree, 'book');

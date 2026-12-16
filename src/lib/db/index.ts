@@ -11,9 +11,16 @@ export {
 } from './import';
 export type { ImportSummary } from './import';
 export {
+  addFileBook,
+  attachFile,
   COVER_COLORS,
   createPasteBook,
+  deleteBook,
+  deleteExample,
+  findBookByHash,
+  renameBook,
   savePastedMoves,
+  saveProgress,
   type PastedMoves,
 } from './books';
 export { savePgnGames, treeOf, type SavedGames } from './games';

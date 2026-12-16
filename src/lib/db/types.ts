@@ -23,15 +23,22 @@ export type FsrsState = {
   lastReview?: number;
 };
 
+export type BookFormat = 'epub' | 'pdf' | 'paste';
+
 export type Book = {
   id: number;
   title: string;
   author?: string;
   isbn?: string;
-  format: 'epub' | 'paste';
+  format: BookFormat;
   coverBlobId?: number;
   coverColor: number;
-  epubBlob?: Blob;
+  /** The EPUB or PDF itself. Never leaves the device, not even in exports. */
+  fileBlob?: Blob;
+  /** SHA-256 of the file, to notice the same book again. */
+  fileHash?: string;
+  /** Pages of a PDF, or sections of an EPUB. */
+  pageCount?: number;
   progress: { exampleId?: number; nodeId?: string; page?: number; pct: number };
   createdAt: number;
   updatedAt: number;
@@ -42,7 +49,10 @@ export type Chapter = {
   bookId: number;
   order: number;
   title: string;
+  /** File inside the EPUB. */
   epubHref?: string;
+  /** Where it starts: a PDF page, or the section's number in an EPUB. */
+  page?: number;
   parseState: 'pending' | 'ready' | 'needs-review';
   issues: number;
 };
