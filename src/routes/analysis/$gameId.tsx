@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { GamePage } from '@/features/analysis';
+import { GamePage } from '@/features/analysis/pages';
 import { parseMoveSearch } from '@/hooks';
 
 export const Route = createFileRoute('/analysis/$gameId')({

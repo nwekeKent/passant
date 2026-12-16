@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ReaderPage, type ReaderSearch } from '@/features/books';
+import { ReaderPage } from '@/features/books/pages';
+import { type ReaderSearch } from '@/features/books';
 import { parseMoveSearch } from '@/hooks';
 
 export const Route = createFileRoute('/books/$bookId/read/')({

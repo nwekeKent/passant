@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ExamplePage } from '@/features/books';
+import { ExamplePage } from '@/features/books/pages';
 import { parseMoveSearch } from '@/hooks';
 
 export const Route = createFileRoute('/books/$bookId/read/$exampleId')({

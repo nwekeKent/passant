@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { PasteMovesPage, type PasteSearch } from '@/features/books';
+import { PasteMovesPage, type PasteSearch } from '@/features/books/pages';
 import { parseMoveSearch } from '@/hooks';
 
 export const Route = createFileRoute('/books/$bookId/paste')({

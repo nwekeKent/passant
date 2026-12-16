@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { StudyPage } from '@/features/study';
+import { StudyPage } from '@/features/study/pages';
 import { LEVELS, type LevelId } from '@/lib/puzzles';
 
 export const Route = createFileRoute('/study/')({
