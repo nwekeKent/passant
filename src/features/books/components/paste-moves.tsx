@@ -8,6 +8,7 @@ import {
   countMoves,
   endOfMainLine,
   getNode,
+  nextGivenMove,
   moveLabel,
   type NodeId,
 } from '@/lib/chess/move-tree';
@@ -199,6 +200,9 @@ export function PasteMoves({
                 variant="secondary"
                 fen={shown?.fenAfter ?? startFen}
                 move={shown}
+                nextMove={
+                  result && nextGivenMove(result.tree, shown?.id ?? null)?.san
+                }
                 source={{
                   bookId: book.id,
                   ...(continuing && { exampleId: continuing.example.id }),
