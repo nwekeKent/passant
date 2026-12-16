@@ -393,7 +393,7 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/books/$bookId/read?page=…&example=…&node=…` | Book beside the board (EPUB, PDF). Without a page: where reading stopped |
 | `/books/$bookId/read/$exampleId?node=…` | One example on the board, for books without a file |
 | `/books/$bookId/paste?example=…&ply=…` | Paste moves as a new example, or into one at a move |
-| `/notes?tag=…&book=…` | Notes |
+| `/notes?tag=…&book=…&from=games` | Notes, by tag and source |
 | `/settings` | Settings |
 
 Board position lives in the URL (`ply` or `node`) so back/forward and links work.
@@ -478,6 +478,8 @@ type Card = {
 
 type Review = { id: number; cardId: number; grade: 1 | 2 | 3 | 4; reviewedAt: number };
 ```
+
+**Notes as built:** `lib/db/notes.ts` stores notes by position key and looks their source up when they're shown, never copying titles. A source is found by move id, then by position, so it survives re-parsed games; a deleted book or game leaves the note without one. Arrows from every note on a position are drawn whenever it comes up. Note text is a small Markdown subset read into plain data (`lib/markdown.ts`), so it can't inject markup.
 
 Migrations go in `lib/db/migrations.ts` with Dexie versioning. Never break an old version: users' books live only here.
 

@@ -184,7 +184,7 @@ Keep shadcn's variable names so generated components inherit the theme.
 }
 ```
 
-> **As built:** `src/index.css` follows this block with three changes. (1) The root font size stays at the browser default and `body` gets `text-body` (13.5px), so Tailwind's spacing scale keeps its 4px base (§4); with `html { font-size: 13.5px }` every `p-4` would shrink to 13.5px. (2) The type scale in §3 is defined as `--text-*` tokens (`text-display`, `text-book-title`, `text-book`, `text-title`, `text-body`, `text-meta`, `text-overline`, `text-notation`, `text-data`), plus an `overline` utility. (3) Extra tokens: `--breakpoint-desk: 900px` (the `desk:` variant, §5.3), `--radius-board`, `shadow-board` / `shadow-pop` utilities, and `swatch-*` colours for the accent picker.
+> **As built:** `src/index.css` follows this block with three changes. (1) The root font size stays at the browser default and `body` gets `text-body` (13.5px), so Tailwind's spacing scale keeps its 4px base (§4); with `html { font-size: 13.5px }` every `p-4` would shrink to 13.5px. (2) The type scale in §3 is defined as `--text-*` tokens (`text-display`, `text-book-title`, `text-book`, `text-title`, `text-body`, `text-meta`, `text-overline`, `text-notation`, `text-data`), plus an `eyebrow` utility for the overline style (Tailwind’s own `overline` draws a line). (3) Extra tokens: `--breakpoint-desk: 900px` (the `desk:` variant, §5.3), `--radius-board`, `shadow-board` / `shadow-pop` utilities, and `swatch-*` colours for the accent picker.
 
 > **Muted text is `text-muted-foreground`.** shadcn's `muted` is a fill role, so `text-muted` / `bg-muted` resolve to `raised`. Writing `text-muted` for meta text gives cream on cream (axe catches it at 1.1:1).
 >
