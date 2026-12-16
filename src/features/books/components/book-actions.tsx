@@ -63,7 +63,7 @@ export function BookActions({ book }: { book: Book }) {
         </p>
         <p className="mt-1 mb-4 text-dim">
           This can't be undone. Your notes are kept. You can{' '}
-          <Link to="/settings" className="text-primary hover:underline">
+          <Link to="/settings" className="text-primary underline">
             export your data first
           </Link>
           .

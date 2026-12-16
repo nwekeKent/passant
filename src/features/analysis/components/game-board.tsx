@@ -6,13 +6,13 @@ import { toast } from 'sonner';
 import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { buttonVariants } from '@/components/ui/button';
+import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode } from '@/lib/chess/move-tree';
 import { treeOf, type Game } from '@/lib/db';
 
 import { useSaveTree } from '../api';
-import { gameMeta, gameTitle, lichessUrl } from '../lib/game-info';
-import { PositionNotes } from './position-notes';
+import { gameMeta, gameTitle, lichessUrl } from '@/lib/chess/game-info';
 
 export function GameBoard({
   game,
@@ -40,6 +40,8 @@ export function GameBoard({
       }),
   });
   const current = getNode(moves.tree, moves.currentId);
+  const fen = current?.fenAfter ?? moves.tree.startFen;
+  const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
 
   return (
     <>
@@ -66,11 +68,18 @@ export function GameBoard({
               <span className="sr-only"> (new tab)</span>
             </a>
             <EngineToggle on={engineOn} onChange={setEngineOn} />
+            <SavePosition
+              fen={fen}
+              move={current}
+              source={{ gameId: game.id }}
+              drawn={drawn}
+              onSaved={clearDrawn}
+            />
           </>
         }
       />
-      <BoardWorkspace {...moves} engineOn={engineOn}>
-        <PositionNotes fen={current?.fenAfter ?? moves.tree.startFen} />
+      <BoardWorkspace {...moves} {...board} engineOn={engineOn}>
+        <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
       </BoardWorkspace>
     </>
   );
