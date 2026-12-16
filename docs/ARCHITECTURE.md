@@ -340,7 +340,7 @@ src/
 │       └── guess-prompt.tsx
 ├── features/
 │   ├── home/                    pages/home-page.tsx, components/, api/
-│   ├── study/                   pages/study-page.tsx, components/ (grade-buttons…), api/, hooks/
+│   ├── study/                   pages/ (study, session, puzzles), components/ (card-review, puzzle-run…), api/, lib/
 │   ├── analysis/                pages/ (game-list, game, paste-pgn), components/ (explorer…), api/
 │   ├── books/                   pages/ (shelf, book, reader, paste-moves), components/, api/, hooks/
 │   ├── notes/                   pages/notes-page.tsx, components/ (note-sheet, note-card), api/
@@ -353,7 +353,8 @@ src/
 │   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, parser.worker.ts, client.ts, fixtures/
 │   ├── epub/                    load-epub.ts, extract-text.ts, find-examples.ts, anchors.ts
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
-│   ├── study/                   scheduler.ts (ts-fsrs), card-builders.ts
+│   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
+│   ├── study/                   scheduler.ts (ts-fsrs)
 │   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts
 │   ├── services/
 │   │   ├── queue.ts             serial request queue with back-off
@@ -374,7 +375,7 @@ How the starter's "hooks hold the logic" rule maps onto a local-first app:
 - **Dexie is the backend.** A feature's `api/` hooks wrap Dexie (`useLiveQuery` for reads, plain async functions or `useMutation` for writes), exactly where the starter would put server calls. Pages and components never touch Dexie directly.
 - **Remote services** (Lichess, Chess.com, Open Library, AI) are called from `api/` hooks with TanStack Query; the request code lives once in `lib/services/`.
 - **Shared chess UI** in `components/chess/` is props-only, like `components/ui/`: it may import `lib/` and `components/ui/`, never a feature.
-- Features use each other only through their barrels (e.g. `notes` imports `createCardForNote` from `@/features/study`).
+- Features use each other only through their barrels (e.g. `study` imports `NoteBody` from `@/features/notes`).
 
 Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to the file.
 
@@ -383,8 +384,10 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | Route | Screen |
 |---|---|
 | `/` | Home |
-| `/study` | Study session (queue for today) |
-| `/study?tag=…` / `?book=…` | Drill a subset (v2) |
+| `/study?level=…` | What's due, and puzzles by level and topic |
+| `/study/session` | Study session (queue for today) |
+| `/study/session?tag=…` / `?book=…` | Drill a subset (v2) |
+| `/study/puzzles?level=…&topic=…` | Puzzles, one after another. Without a topic: a mix |
 | `/analysis` | Game list |
 | `/analysis/new` | Paste a PGN |
 | `/analysis/$gameId?ply=24` | Game on the board at a ply |
@@ -415,6 +418,7 @@ games:     '++id, &[source+sourceId], source, playedAt, *positionKeys'
 notes:     '++id, positionKey, bookId, exampleId, gameId, *tags, updatedAt'
 cards:     '++id, kind, refId, due, positionKey'
 reviews:   '++id, cardId, reviewedAt'
+puzzleAttempts: '++id, puzzleId, at'  // since version 2
 cache:     'key, expiresAt'          // explorer, cloud eval, tablebase, covers
 settings:  'key'                     // things that must not live in localStorage
 ```
@@ -469,14 +473,20 @@ type Note = {
 };
 
 type Card = {
-  id: number; kind: 'find-move' | 'recall-note' | 'blunder';
-  refId: number;                                     // note or game id
+  id: number; kind: 'find-move' | 'recall-note' | 'blunder' | 'puzzle';
+  refId: number;                                     // note or game id; 0 for a puzzle
+  puzzle?: Puzzle;                                   // a copy, so a new pool can't break the card
   positionKey: string; fen: string; answer?: string; // SAN for find-move
   fsrs: import('ts-fsrs').Card;                      // due, stability, difficulty…
   due: number;
 };
 
 type Review = { id: number; cardId: number; grade: 1 | 2 | 3 | 4; reviewedAt: number };
+
+type PuzzleAttempt = {
+  id: number; puzzleId: string; rating: number; topics: TopicId[];
+  solved: boolean; at: number;                       // solved: no wrong move, no help
+};
 ```
 
 **Notes as built:** `lib/db/notes.ts` stores notes by position key and looks their source up when they're shown, never copying titles. A source is found by move id, then by position, so it survives re-parsed games; a deleted book or game leaves the note without one. Arrows from every note on a position are drawn whenever it comes up. Note text is a small Markdown subset read into plain data (`lib/markdown.ts`), so it can't inject markup.
@@ -485,7 +495,7 @@ Migrations go in `lib/db/migrations.ts` with Dexie versioning. Never break an ol
 
 ### 5.3 Export / import
 
-`lib/db/export.ts` writes one JSON file (all tables except `cache`, and without EPUB blobs; PGN of every example and game comes with the move tree in Phase 1). EPUB blobs are optionally included (X4). `lib/db/import.ts` validates the app id, version and tables, then merges in one transaction: every imported record gets a fresh id and references between them are rewritten, games already present (same `source` + `sourceId`) are reused, and settings are overwritten by key. This is the user's only backup in v1, so it is tested end to end.
+`lib/db/export.ts` writes one JSON file (all tables except `cache`, and without EPUB blobs; PGN of every example and game comes with the move tree in Phase 1). EPUB blobs are optionally included (X4). `lib/db/import.ts` validates the app id, version and tables (tables newer than the file count as empty), then merges in one transaction: every imported record gets a fresh id and references between them are rewritten, games already present (same `source` + `sourceId`) are reused, and settings are overwritten by key. This is the user's only backup in v1, so it is tested end to end.
 
 ## 6. Chess core
 
@@ -627,6 +637,8 @@ All optional. Each has a client in `lib/services/` that goes through `lib/servic
 | Open Library | `openlibrary.org`, `covers.openlibrary.org` | Book metadata and covers by ISBN (covers fetched as Blobs, see §12) | none | forever |
 | LLM provider | e.g. `api.anthropic.com` | Paste cleanup (v2) | user's key | none |
 
+**Puzzles are built in**, not fetched from Lichess: see §11.
+
 No other hosts. No analytics, no fonts or scripts from CDNs. Every client handles "offline" and "rate-limited" states explicitly and the UI says which feature is unavailable.
 
 ## 10. Engine
@@ -641,10 +653,12 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 
 ## 11. Study (FSRS)
 
-- `lib/study/scheduler.ts` wraps `ts-fsrs` with default parameters; desired retention 0.9.
-- Card builders: saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; (v2) each blunder creates a `blunder` card.
-- A session takes cards with `due <= now`, ordered by due date, capped at a daily limit from settings.
-- `find-move` grading: the engine's best move or the stored answer counts; any move within 0.3 pawns of the best (when the engine is available) also counts, so the app trains judgement rather than one exact move. The user still grades Again / Hard / Good / Easy.
+- `lib/study/scheduler.ts` wraps `ts-fsrs` with desired retention 0.9, and without short-term steps or fuzz: every grade brings a card back on another day, so a session shows each card once, and the date matches the button. New cards are first due at the start of the next local day.
+- Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; (v2) each blunder creates a `blunder` card.
+- A session takes every card due by the end of today, most overdue first. The daily limit comes with Settings.
+- `find-move` grading: only the stored answer counts for now, or any checkmate. Later, any move within 0.3 pawns of the engine's best should count too, so the app trains judgement rather than one exact move. The user grades Again / Hard / Good / Easy.
+- `lib/chess/solve.ts` steps through a line for puzzles and `find-move` cards alike. `SolveBoard` is its board.
+- **Puzzle pool:** `scripts/build-puzzles.mjs` picks 20,000 puzzles from Lichess's public file (CC0) into `public/puzzles/`: one CSV per level, loaded when that level is opened, and an index of counts. It keeps well-tested puzzles only (popularity 85+, 500+ plays, rating deviation up to 90), checks every move with chessops, and fills level and topic pairs evenly. The source file isn't in the repo.
 
 ## 12. PWA, hosting and headers
 

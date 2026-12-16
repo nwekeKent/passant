@@ -50,9 +50,10 @@ Work through the phases **in order**. Each phase ends with something usable and 
 
 **Exit:** a note saved in a book appears when the same position comes up in an Analysis game.
 
-## Phase 5 — Study and Home
+## Phase 5 — Study, puzzles and Home
 - FSRS scheduler and card creation (S2).
 - Study session (S1) with grade buttons and keyboard shortcuts.
+- Puzzles by level and topic (P1, P2); missed ones join the queue (P3).
 - Home (H1) with Continue reading, Study due, Recently saved, and the empty state.
 
 **Exit:** the full loop — read, save, practise the next day — works without an account.
