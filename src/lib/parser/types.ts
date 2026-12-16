@@ -28,6 +28,13 @@ export type ParsedToken = {
   suggestions?: string[];
   /** The text is fine, but the move before it isn't there. */
   missing?: boolean;
+  /** The line starts somewhere else than the board: it needs a position. */
+  wrongStart?: boolean;
+  /**
+   * Hints: the move as UCI, the node whose position it's meant in, and the
+   * position it leads to.
+   */
+  hint?: { uci: string; at: string | null; fen: string };
 };
 
 export type StartSource = 'initial' | 'fen' | 'setup' | 'continued';

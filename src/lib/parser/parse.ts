@@ -37,6 +37,8 @@ import type {
 type Frame = {
   /** Last move read on this line. */
   at: NodeId;
+  /** The move an unbracketed line is an option after. */
+  base?: NodeId;
   /** Where the parent line stood when this one opened. */
   from: NodeId;
   started: boolean;
@@ -51,6 +53,8 @@ type Frame = {
   gap?: { at: NodeId };
   /** A legal move mentioned in words since the last move. */
   hint?: { index: number; san: string };
+  /** The unbracketed side line that was left last, if this hasn't moved on. */
+  side?: { at: NodeId; base: NodeId };
 };
 
 type PendingNumber = { index: number; ply?: number; black: boolean };
@@ -62,6 +66,9 @@ type Mark = Partial<Omit<ParsedToken, 'text' | 'start' | 'end'>> & {
 };
 
 const MAX_PIECES = 4;
+
+/** What's left of a text once the game it's about has ended. */
+export const ANOTHER_GAME = 'another game starts here';
 
 class Walker {
   tree: MoveTree;
@@ -277,6 +284,7 @@ class Walker {
     frame.started = true;
     frame.linked = true;
     frame.hint = undefined;
+    frame.side = undefined;
     return node.id;
   }
 
@@ -378,13 +386,63 @@ class Walker {
       broken: parent.broken && !implicit,
       linked: true,
       implicit,
+      ...(implicit && { base: at }),
       depth: parent.depth + 1,
     });
   }
 
   private closeFrame() {
     this.flushComment();
-    this.frames.pop();
+    const { at, base, implicit, started, broken } = this.frames.pop()!;
+    if (implicit && started && !broken && base !== undefined) {
+      this.frame.side = { at, base };
+    }
+  }
+
+  /**
+   * "White could try 8.Qxb7, but 8...Qb4+ follows. 8.Nc3 c6. Now 9.Bg5": the
+   * line that came second is the one the numbers go on with, so it's the line
+   * being followed and the first was the aside.
+   */
+  private followSide({ at, base }: NonNullable<Frame['side']>) {
+    const { frame } = this;
+    const branch = (id: NodeId) => {
+      while (id !== null && this.before(id) !== base) id = this.before(id);
+      return this.node(id);
+    };
+    const now = branch(at);
+    const old = branch(frame.at);
+    const siblings = this.node(base)?.children ?? this.tree.root;
+    if (now && old) {
+      siblings.splice(siblings.indexOf(now), 1);
+      siblings.splice(siblings.indexOf(old), 0, now);
+      this.shiftDepth(old, 1);
+      this.shiftDepth(now, -1);
+    }
+    frame.at = at;
+    frame.linked = true;
+    frame.side = undefined;
+  }
+
+  /** Change how deep a line and everything in it was marked. */
+  private shiftDepth(line: MoveNode, by: number) {
+    const ids = new Set<string>();
+    const visit = (node: MoveNode) => {
+      ids.add(node.id);
+      node.children.forEach(visit);
+    };
+    visit(line);
+    const shift = (mark?: Mark) => {
+      if (mark) mark.depth = (mark.depth ?? 0) + by;
+    };
+    this.marks.forEach((mark, i) => {
+      if (!mark.nodeId || !ids.has(mark.nodeId)) return;
+      shift(mark);
+      if (this.marks[i - 1]?.status === 'number') shift(this.marks[i - 1]);
+      for (let n = i + 1; this.marks[n]?.status === 'nag'; n++) {
+        shift(this.marks[n]);
+      }
+    });
   }
 
   private closeImplicit() {
@@ -405,7 +463,7 @@ class Walker {
       ) {
         this.flushComment();
         for (let j = i; j < this.lexemes.length; j++) {
-          this.mark(j, 'skipped', { note: 'another game starts here' });
+          this.mark(j, 'skipped', { note: ANOTHER_GAME });
         }
         break;
       }
@@ -683,15 +741,26 @@ class Walker {
     const { frame } = this;
     const { text } = this.lexemes[index];
     let found: Found | undefined;
+    let from = this.position(frame.at);
     if (!frame.broken && looksLikeMove(text, this.language)) {
-      const pos = this.position(frame.at);
+      const pos = from;
       // "White plans f3" is said when it's Black's turn.
       const other = passTurn(pos);
-      found = this.find(index, pos) ?? (other && this.find(index, other));
+      found = this.find(index, pos);
+      if (!found && other) {
+        found = this.find(index, other);
+        from = other;
+      }
     }
     this.prose(index);
     if (found?.count === 1) {
-      this.mark(index, 'hint', { san: found.san });
+      const played = play(from, found.san);
+      this.mark(index, 'hint', {
+        san: found.san,
+        ...(!('error' in played) && {
+          hint: { uci: played.uci, at: frame.at, fen: toFen(played.pos) },
+        }),
+      });
       frame.hint = { index, san: found.san };
     }
     return 1;
@@ -796,11 +865,23 @@ class Walker {
             `the text starts at move ${Math.ceil(ply / 2)}, but the board is at move ${Math.ceil(expected / 2)}`,
           );
           if (ply > expected) this.marks[index].missing = true;
+          this.marks[index].wrongStart = true;
           return 1;
         }
       }
     }
 
+    const { side } = frame;
+    if (
+      side &&
+      !frame.broken &&
+      ply >= this.nextPly(frame.at) &&
+      !this.fits(frame, index, ply) &&
+      this.nextPly(side.at) === ply &&
+      this.find(index, this.position(side.at))
+    ) {
+      this.followSide(side);
+    }
     if (this.nextPly(frame.at) === ply) return this.playHere(index);
 
     if (this.gapOpen(frame) && ply > this.nextPly(frame.at)) {
