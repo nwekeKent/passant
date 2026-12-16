@@ -46,4 +46,6 @@ export {
   type SourceRef,
 } from './notes';
 export { savePgnGames, treeOf, type SavedGames } from './games';
+export { clearData } from './clear';
+export { dueCards } from './due';
 export type * from './types';

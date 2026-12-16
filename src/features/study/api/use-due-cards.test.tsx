@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { db } from '@/lib/db';
-import { endOfDay } from '@/lib/study/scheduler';
+import { endOfDay } from '@/lib/study/day';
 
 import { useStudyDueCount } from './use-due-cards';
 

@@ -1,10 +1,9 @@
+import { endOfDay, startOfTomorrow } from './day';
 import {
-  endOfDay,
   formatDays,
   newCardState,
   previewIntervals,
   review,
-  startOfTomorrow,
   type Grade,
 } from './scheduler';
 
@@ -42,6 +41,14 @@ describe('scheduler', () => {
     }
     expect(state.reps).toBe(4);
     expect(state.lapses).toBe(1);
+  });
+
+  it('comes back sooner when more should be remembered', () => {
+    const state = review(newCardState(now - DAY), 3, now);
+    const due = (retention: number) =>
+      review(state, 3, state.due, retention).due;
+    expect(due(0.95)).toBeLessThan(due(0.9));
+    expect(due(0.8)).toBeGreaterThan(due(0.9));
   });
 
   it('writes intervals in words', () => {

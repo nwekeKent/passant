@@ -4,7 +4,7 @@ import Dexie from 'dexie';
 
 import { START_FEN } from '@/lib/chess/position';
 import type { Puzzle } from '@/lib/puzzles';
-import { startOfTomorrow } from '@/lib/study/scheduler';
+import { startOfTomorrow } from '@/lib/study/day';
 
 import {
   addNoteCard,
@@ -13,6 +13,7 @@ import {
   noteCard,
   savePuzzleAttempt,
 } from './cards';
+import { dueCards } from './due';
 import { PassantDB } from './schema';
 
 let n = 0;
@@ -115,4 +116,21 @@ it('opens a database from before puzzles with its data', async () => {
   const db = new PassantDB(name);
   expect(await db.notes.toArray()).toMatchObject([{ body: 'Keep me' }]);
   expect(await db.puzzleAttempts.count()).toBe(0);
+});
+
+describe('daily limit', () => {
+  it('counts what was reviewed today', async () => {
+    const db = freshDb();
+    for (const id of [1, 2, 3, 4]) {
+      await addNoteCard({ id, fen: START_FEN }, undefined, db, now);
+    }
+    const due = (limit?: number) => dueCards(limit, db, tomorrow);
+    expect(await due()).toHaveLength(4);
+    const [first, second] = await due(2);
+    await gradeCard(first.id, 3, db, tomorrow);
+    expect((await due(2)).map((c) => c.id)).toEqual([second.id]);
+    await gradeCard(second.id, 3, db, tomorrow);
+    expect(await due(2)).toEqual([]);
+    expect(await due()).toHaveLength(2);
+  });
 });

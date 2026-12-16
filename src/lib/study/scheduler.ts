@@ -2,6 +2,8 @@ import { createEmptyCard, fsrs, type Card as FsrsCard } from 'ts-fsrs';
 
 import type { FsrsState } from '@/lib/db';
 
+import { startOfTomorrow } from './day';
+
 /** Again, Hard, Good, Easy. The numbers are FSRS's own. */
 export type Grade = 1 | 2 | 3 | 4;
 
@@ -16,11 +18,23 @@ const DAY = 86_400_000;
 
 // Without short-term steps every card comes back on another day, so a session
 // shows each one once and ends. No fuzz: the date matches the button.
-const scheduler = fsrs({
-  request_retention: 0.9,
-  enable_short_term: false,
-  enable_fuzz: false,
-});
+const schedulers = new Map<number, ReturnType<typeof fsrs>>();
+
+/** How likely a card should be remembered when it comes back. */
+export const DEFAULT_RETENTION = 0.9;
+
+function schedulerFor(retention: number) {
+  let scheduler = schedulers.get(retention);
+  if (!scheduler) {
+    scheduler = fsrs({
+      request_retention: retention,
+      enable_short_term: false,
+      enable_fuzz: false,
+    });
+    schedulers.set(retention, scheduler);
+  }
+  return scheduler;
+}
 
 function toFsrs({ lastReview, due, state, ...rest }: FsrsState): FsrsCard {
   return {
@@ -43,33 +57,32 @@ function fromFsrs(card: FsrsCard): FsrsState {
   };
 }
 
-export function startOfTomorrow(now: number): number {
-  const date = new Date(now);
-  date.setHours(24, 0, 0, 0);
-  return date.getTime();
-}
-
-/** End of the local day, so everything due "today" counts. */
-export function endOfDay(now: number): number {
-  return startOfTomorrow(now) - 1;
-}
-
 /** A card that hasn't been practised. First due tomorrow. */
 export function newCardState(now: number): FsrsState {
   return fromFsrs(createEmptyCard(new Date(startOfTomorrow(now))));
 }
 
-export function review(state: FsrsState, grade: Grade, now: number): FsrsState {
-  return fromFsrs(scheduler.next(toFsrs(state), new Date(now), grade).card);
+export function review(
+  state: FsrsState,
+  grade: Grade,
+  now: number,
+  retention = DEFAULT_RETENTION,
+): FsrsState {
+  return fromFsrs(
+    schedulerFor(retention).next(toFsrs(state), new Date(now), grade).card,
+  );
 }
 
 /** "1 day", "3 weeks": how long until it comes back after each grade. */
 export function previewIntervals(
   state: FsrsState,
   now: number,
+  retention = DEFAULT_RETENTION,
 ): Record<Grade, string> {
   const label = (grade: Grade) =>
-    formatDays(Math.round((review(state, grade, now).due - now) / DAY));
+    formatDays(
+      Math.round((review(state, grade, now, retention).due - now) / DAY),
+    );
   return { 1: label(1), 2: label(2), 3: label(3), 4: label(4) };
 }
 

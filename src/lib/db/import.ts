@@ -79,6 +79,8 @@ function remap(map: Map<number, number>, id: number | undefined) {
 export async function importData(
   db: PassantDB,
   file: ExportFile,
+  /** Book files by the id their book has in the export. */
+  bookFiles: ReadonlyMap<number, Blob> = new Map(),
 ): Promise<ImportSummary> {
   const { tables } = validateExportFile(file);
   const added: ImportSummary = Object.fromEntries(
@@ -94,7 +96,11 @@ export async function importData(
     const cardIds = new Map<number, number>();
 
     for (const { id, ...book } of tables.books) {
-      bookIds.set(id, await db.books.add(book));
+      const fileBlob = bookFiles.get(id);
+      bookIds.set(
+        id,
+        await db.books.add({ ...book, ...(fileBlob && { fileBlob }) }),
+      );
       added.books++;
     }
 

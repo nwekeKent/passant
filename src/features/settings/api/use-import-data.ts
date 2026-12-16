@@ -1,19 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
 
-import {
-  db,
-  importData,
-  parseExportFile,
-  summarizeExport,
-  type ExportFile,
-} from '@/lib/db';
+import { db, importData, summarizeExport } from '@/lib/db';
+import { readArchive, type Archive } from '@/lib/db/archive';
 
 /** Reads a chosen file and says what it holds, without writing anything. */
 export function useReadExportFile() {
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (file: File) => {
-      const parsed = parseExportFile(await file.text());
-      return { file: parsed, summary: summarizeExport(parsed) };
+      const archive = await readArchive(file);
+      return { archive, summary: summarizeExport(archive.file) };
     },
   });
 }
@@ -21,6 +17,8 @@ export function useReadExportFile() {
 /** Merges a validated export into the database. */
 export function useImportData() {
   return useMutation({
-    mutationFn: (file: ExportFile) => importData(db, file),
+    networkMode: 'always',
+    mutationFn: ({ file, bookFiles }: Archive) =>
+      importData(db, file, bookFiles),
   });
 }
