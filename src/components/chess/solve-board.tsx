@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useSolve } from '@/hooks/use-solve';
@@ -7,15 +7,22 @@ import { fromFen } from '@/lib/chess/position';
 import type { Problem, Solve } from '@/lib/chess/solve';
 
 import { Board } from './board';
+import { BoardLayout } from './board-layout';
 import { MoveInput } from './move-input';
 
 type SolveBoardProps = {
   problem: Problem;
+  /** The move that led to the position, if it's known. */
+  before?: { uci: string; label: string };
+  /** What was played here and went wrong, as UCI. An arrow until you move. */
+  mistake?: string;
   /** After a wrong move: try again, or have the answer shown. */
   retry?: boolean;
   /** It replaces what had the focus, so start from here, not the page's top. */
   takeFocus?: boolean;
   onEnd: (solve: Solve) => void;
+  /** Panels beside the board. */
+  children?: ReactNode;
 };
 
 /**
@@ -24,15 +31,30 @@ type SolveBoardProps = {
  */
 export function SolveBoard({
   problem,
+  before,
+  mistake,
   retry = true,
   takeFocus = false,
   onEnd,
+  children,
 }: SolveBoardProps) {
   const { solve, play, showAnswer } = useSolve(problem, { retry, onEnd });
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (takeFocus) container.current?.focus({ preventScroll: true });
   }, [takeFocus]);
+
+  const mistakeArrow = useMemo(
+    () =>
+      mistake && [
+        {
+          orig: mistake.slice(0, 2),
+          dest: mistake.slice(2, 4),
+          brush: 'mistake',
+        },
+      ],
+    [mistake],
+  );
 
   const { wrong, next, shown } = solve;
   const last = wrong ?? solve.played.at(-1);
@@ -45,39 +67,55 @@ export function SolveBoard({
     : turn;
 
   return (
-    <div
-      ref={container}
-      tabIndex={-1}
-      role="group"
-      aria-label="Find the move"
-      className="flex min-w-0 flex-col gap-3 outline-none"
-    >
-      <Board
-        fen={wrong?.fen ?? solve.fen}
-        lastMove={last?.uci}
-        highlight={wrong && 'mistake'}
-        orientation={side}
-        movable={yourMove}
-        onMove={play}
-        label={last ? `After ${moveLabel(last)}` : 'Position to solve'}
-      />
-      <p role="status" className="min-h-6 font-semibold">
-        <Message solve={solve} side={side} retry={retry} />
-      </p>
-      {next !== 'nobody' && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <MoveInput onMove={play} />
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={shown}
-            onClick={showAnswer}
-          >
-            Show the answer
-          </Button>
+    <BoardLayout
+      controlsAt="top"
+      board={
+        <Board
+          fen={wrong?.fen ?? solve.fen}
+          lastMove={last?.uci ?? before?.uci}
+          highlight={wrong && 'mistake'}
+          shapes={(!last && mistakeArrow) || undefined}
+          orientation={side}
+          movable={yourMove}
+          onMove={play}
+          label={
+            last
+              ? `After ${moveLabel(last)}`
+              : before
+                ? `Position to solve, after ${before.label}`
+                : 'Position to solve'
+          }
+        />
+      }
+      controls={
+        <div
+          ref={container}
+          tabIndex={-1}
+          role="group"
+          aria-label="Find the move"
+          className="flex min-w-0 flex-col gap-3 outline-none"
+        >
+          <p role="status" className="min-h-6 text-title font-semibold">
+            <Message solve={solve} side={side} retry={retry} />
+          </p>
+          {next !== 'nobody' && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <MoveInput onMove={play} />
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={shown}
+                onClick={showAnswer}
+              >
+                Show the answer
+              </Button>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      }
+    >
+      {children}
+    </BoardLayout>
   );
 }
 

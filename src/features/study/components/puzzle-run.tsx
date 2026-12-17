@@ -73,30 +73,27 @@ export function PuzzleRun({ puzzles, topic, seen }: PuzzleRunProps) {
     );
   }
   return (
-    <div className="grid gap-[22px] p-4 desk:p-7 sm:p-6 lg:grid-cols-[minmax(0,548px)_minmax(360px,430px)]">
-      <SolveBoard
-        key={round}
-        takeFocus={round > 0}
-        problem={{
-          fen: puzzle.fen,
-          moves: puzzle.moves,
-          opponentStarts: true,
-        }}
-        onEnd={finish}
-      />
-      <div>
-        <Card>
-          <CardHeader title={topic?.name ?? 'Any topic'} />
-          <CardBody className="flex flex-col gap-3">
-            <p className="text-dim">
-              {topic
-                ? 'Play the whole line. Replies are played for you.'
-                : 'Play the whole line. The topic shows when you finish.'}
-            </p>
-            {tally}
-          </CardBody>
-        </Card>
-      </div>
-    </div>
+    <SolveBoard
+      key={round}
+      takeFocus={round > 0}
+      problem={{
+        fen: puzzle.fen,
+        moves: puzzle.moves,
+        opponentStarts: true,
+      }}
+      onEnd={finish}
+    >
+      <Card>
+        <CardHeader title={topic?.name ?? 'Any topic'} />
+        <CardBody className="flex flex-col gap-3">
+          <p className="text-dim">
+            {topic
+              ? 'Play the whole line. Replies are played for you.'
+              : 'Play the whole line. The topic shows when you finish.'}
+          </p>
+          {tally}
+        </CardBody>
+      </Card>
+    </SolveBoard>
   );
 }

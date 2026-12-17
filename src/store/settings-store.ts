@@ -18,6 +18,10 @@ export const READER_FONT = { min: 14, max: 20, default: 16.5 };
 
 export const ENGINE_DEPTHS = [14, 18, 22, 26] as const;
 export const ENGINE_LINES = [1, 2, 3, 4, 5] as const;
+/** Seconds before the engine stops. 0 is no limit. */
+export const ENGINE_SECONDS = [2, 4, 8, 15, 30, 0] as const;
+/** Best moves drawn on the board while the engine is on. */
+export const ENGINE_ARROWS = [0, 1, 2, 3, 4, 5] as const;
 export const MAX_THREADS = 16;
 /** Cards a day. 0 is no limit. */
 export const DAILY_LIMITS = [0, 10, 20, 50, 100] as const;
@@ -32,7 +36,9 @@ export type Preferences = {
   coordinates: boolean;
   animation: boolean;
   engineDepth: number;
+  engineSeconds: number;
   engineLines: number;
+  engineArrows: number;
   /** 0 chooses for this device. */
   engineThreads: number;
   /** Ask Lichess whether it has a deeper evaluation. */
@@ -48,7 +54,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   coordinates: true,
   animation: true,
   engineDepth: 22,
-  engineLines: 2,
+  engineSeconds: 8,
+  engineLines: 3,
+  engineArrows: 3,
   engineThreads: 0,
   cloudEval: true,
   dailyLimit: 0,
@@ -67,7 +75,9 @@ const VALID: Record<keyof Preferences, (value: unknown) => boolean> = {
   coordinates: isBoolean,
   animation: isBoolean,
   engineDepth: oneOf(ENGINE_DEPTHS),
+  engineSeconds: oneOf(ENGINE_SECONDS),
   engineLines: oneOf(ENGINE_LINES),
+  engineArrows: oneOf(ENGINE_ARROWS),
   engineThreads: (v) =>
     Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_THREADS,
   cloudEval: isBoolean,

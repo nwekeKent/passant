@@ -40,7 +40,9 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
               <XIcon aria-hidden />
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-5">
+            {children}
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

@@ -4,6 +4,7 @@
  */
 
 import type { MoveTree } from '@/lib/chess/move-tree';
+import type { Score } from '@/lib/engine/score';
 import type { Puzzle } from '@/lib/puzzles';
 
 export type FsrsState = {
@@ -73,12 +74,32 @@ export type Example = {
   fixes?: Record<number, string | null>;
 };
 
-export type GameAnalysis = {
-  ply: number;
-  before: number;
-  after: number;
-  judgment: 'inaccuracy' | 'mistake' | 'blunder';
-  best: string;
+/** What the engine thought of one position of a reviewed game (G3). */
+export type ReviewedPosition = {
+  /** From White's side. */
+  score: Score;
+  /** The best moves, best first. None if the game is over here. */
+  moves: { uci: string; score: Score }[];
+  /** What Lichess called the move that led here, if it faulted it. */
+  judgment?: 'inaccuracy' | 'mistake' | 'blunder';
+  /** A review from Lichess: `moves` has been filled in on this device. */
+  checked?: boolean;
+};
+
+/**
+ * A review of a game's own moves. `positions` starts with the one before the
+ * first move and grows as the review goes, so a stopped one can go on.
+ */
+export type GameReview = {
+  /** Made from Lichess's own analysis. Otherwise by the engine here. */
+  source?: 'lichess';
+  depth: number;
+  positions: ReviewedPosition[];
+  /** How many moves are known opening theory, and what it's called. */
+  book: number;
+  opening?: string;
+  /** When every position was done. */
+  finishedAt?: number;
 };
 
 export type Speed =
@@ -124,7 +145,7 @@ export type Game = {
    * saved before version 3 have repeated positions once.
    */
   positionKeys: string[];
-  analysis?: GameAnalysis[];
+  review?: GameReview;
 };
 
 export type Note = {
@@ -160,6 +181,8 @@ export type Card = {
   positionKey: string;
   fen: string;
   answer?: string;
+  /** Moves about as good as the answer, in SAN. They count too. */
+  alsoGood?: string[];
   fsrs: FsrsState;
   due: number;
 };

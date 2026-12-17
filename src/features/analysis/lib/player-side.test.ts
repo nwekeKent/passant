@@ -1,4 +1,4 @@
-import { playerSide } from './player-side';
+import { playerSide, yourSide } from './player-side';
 
 const game = {
   source: 'lichess' as const,
@@ -16,4 +16,10 @@ it('shows your side first, then the side of whoever was imported', () => {
 
 it('leaves pasted games alone', () => {
   expect(playerSide({ ...game, source: 'pgn' }, [me])).toBe('white');
+});
+
+it('knows which side was you, and when neither was', () => {
+  expect(yourSide(game, [me, rival])).toBe('black');
+  expect(yourSide(game, [rival])).toBeUndefined();
+  expect(yourSide({ ...game, source: 'pgn' }, [me])).toBeUndefined();
 });

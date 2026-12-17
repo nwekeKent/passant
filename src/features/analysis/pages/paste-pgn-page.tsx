@@ -93,7 +93,7 @@ export function PastePgnPage() {
                   }
                   meta={unreadable > 0 && `${unreadable} with problems`}
                 />
-                <ul className="max-h-[min(520px,60dvh)] divide-y divide-line-soft overflow-y-auto">
+                <ul className="relative max-h-[min(520px,60dvh)] divide-y divide-line-soft overflow-y-auto">
                   {games.slice(0, MAX_ROWS).map((game, i) => (
                     <GameRow
                       key={i}

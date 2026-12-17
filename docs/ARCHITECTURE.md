@@ -352,7 +352,8 @@ src/
 │   ├── books/, epub/, pdf/      reading book files
 │   ├── parser/                  clean.ts, tokenize.ts, normalise.ts, parse.ts, rows.ts, fixes.ts, section.ts (examples in a chapter), table.ts (opening tables), parser.worker.ts, client.ts, fixtures/
 │   ├── sample/                  the sample chapter and the EPUB made from it
-│   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
+│   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts, arrows.ts
+│   ├── review/                  run.ts (the engine's way through a game), lichess.ts (from Lichess's analysis), classify.ts (labels, accuracy), openings.ts
 │   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
 │   ├── games/                   import.ts (what to fetch, and how far the games reach), read.ts, repertoire.ts, games.worker.ts, client.ts
 │   ├── study/                   scheduler.ts (ts-fsrs)
@@ -365,7 +366,7 @@ src/
 │   │   └── ai/                  provider.ts, anthropic.ts
 │   ├── query-client.ts
 │   └── utils.ts
-├── store/                       settings-store.ts (Zustand + persist), game-import-store.ts (the running import)
+├── store/                       settings-store.ts (Zustand + persist), game-import-store.ts (the running import), game-review-store.ts (the running review)
 ├── types/
 └── test/
 e2e/                             Playwright flows
@@ -464,8 +465,7 @@ type Game = {
   positionKeys: string[];                            // one per move, from the start; multi-entry index
   players?: string[];                                // imported: "lichess:name", lower case
   speed?: Speed; moves?: string;                     // imported: moves in SAN
-  analysis?: { ply: number; before: number; after: number;
-               judgment: 'inaccuracy' | 'mistake' | 'blunder'; best: string }[];
+  review?: GameReview;                               // lib/review: a score and best moves for each position
 };
 
 type Note = {
@@ -483,6 +483,7 @@ type Card = {
   refId: number;                                     // note or game id; 0 for a puzzle
   puzzle?: Puzzle;                                   // a copy, so a new pool can't break the card
   positionKey: string; fen: string; answer?: string; // SAN for find-move
+  alsoGood?: string[];                               // blunder: other moves that count
   fsrs: import('ts-fsrs').Card;                      // due, stability, difficulty…
   due: number;
 };
@@ -643,6 +644,7 @@ All optional. Each has a client in `lib/services/` that goes through `lib/servic
 | Lichess cloud eval | `lichess.org/api/cloud-eval` | Instant evals for known positions | none | 7 days |
 | Lichess tablebase | `tablebase.lichess.ovh` | ≤7-piece verdicts | none | forever |
 | Lichess games | `lichess.org/api/games/user/{name}` | Import (NDJSON stream) | none | n/a |
+| Lichess game | `lichess.org/game/export/{id}` | Its analysis, for a review (G3) | none | with the game |
 | Lichess OAuth | `lichess.org/oauth` | Log in (PKCE, no client secret); not built, only studies need it | — | — |
 | Lichess studies | `lichess.org/api/study/…/import-pgn` | Export a chapter to a study (v2) | OAuth | — |
 | Chess.com | `api.chess.com/pub/player/{u}/games/archives` | Import, month by month | none | per month |
@@ -657,20 +659,22 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 
 ## 10. Engine
 
-- The `stockfish` package's own script is the worker and speaks UCI. `lib/engine/engine.ts` exposes (and `hooks/use-engine.ts` wraps for React) `analyse(fen, { depth | movetime, multiPv }) → AsyncIterable<Info>` and `stop()`.
+- The `stockfish` package's own script is the worker and speaks UCI. `lib/engine/engine.ts` exposes (and `hooks/use-engine.ts` wraps for React) `analyse(fen, { depth, multiPv, seconds }) → AsyncIterable<Info>` and `stop()`.
 - **Build selection:** if `self.crossOriginIsolated` is true, load the multi-threaded lite build; otherwise load the single-threaded lite build and show "Engine running on 1 thread" in Settings. Both builds are lazy-loaded on first use.
-- **Threads and memory:** `Threads = clamp(navigator.hardwareConcurrency - 1, 1, 4)` for interactive analysis (user-adjustable in Settings, max `hardwareConcurrency`); background jobs use 1 thread so the UI stays smooth. `Hash = 64` MB by default (32 MB on devices reporting under 4 GB via `navigator.deviceMemory`).
+- **Threads and memory:** `Threads = clamp(navigator.hardwareConcurrency - 1, 1, 2)` for interactive analysis, which also stops after 8 seconds: more threads for longer make a laptop's fan audible for little gain (user-adjustable in Settings, max `hardwareConcurrency`); background jobs use 1 thread so the UI stays smooth. `Hash = 64` MB by default (32 MB on devices reporting under 4 GB via `navigator.deviceMemory`).
 - One engine instance, reused. A new request cancels the previous one (`stop`, wait for `bestmove`, then `position` + `go`).
 - **Lookup order:** local Stockfish starts at once. If online, the cloud eval is asked after 300 ms (so stepping through moves doesn't flood Lichess) and replaces the local result when it reaches the depth chosen in Settings before the local engine does.
-- **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) and game analysis for blunders (depth 16). These go through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
-- Engine output never renders unless the user has turned the engine on for that screen.
+- **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) of a book. It goes through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
+- **Game review (G3):** `game-review-store.ts` runs one at a time. For a Lichess game it first asks for Lichess's analysis and stops there if there is one. Otherwise a second engine on 1 thread does each position at depth 14, 3 lines, 1 second at most; positions in opening theory only get a quick look. It waits while the on-screen engine thinks, saves every 8 positions and goes on from there. Mistakes from a Lichess review are checked by the engine once, when retried, to find other moves that count.
+- **Openings:** `scripts/build-openings.mjs` makes `public/openings.json` (position key → name) from Lichess's CC0 list, every line checked with chessops. Loaded for a review only.
+- Engine output never renders unless the user has turned the engine on for that screen or asked for a review.
 
 ## 11. Study (FSRS)
 
 - `lib/study/scheduler.ts` wraps `ts-fsrs` with the desired retention from Settings (0.9 unless changed), and without short-term steps or fuzz: every grade brings a card back on another day, so a session shows each card once, and the date matches the button. New cards are first due at the start of the next local day.
-- Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; (v2) each blunder creates a `blunder` card.
+- Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; a mistake kept after a review creates a `blunder` card.
 - A session takes every card due by the end of today, most overdue first (`lib/db/due.ts`). With a daily limit, what's been reviewed today counts towards it.
-- `find-move` grading: only the stored answer counts for now, or any checkmate. Later, any move within 0.3 pawns of the engine's best should count too, so the app trains judgement rather than one exact move. The user grades Again / Hard / Good / Easy.
+- `find-move` grading: only the stored answer counts for now, or any checkmate; a `blunder` card also takes the moves in `alsoGood`. Later, any move within 0.3 pawns of the engine's best should count too, so the app trains judgement rather than one exact move. The user grades Again / Hard / Good / Easy.
 - `lib/chess/solve.ts` steps through a line for puzzles and `find-move` cards alike. `SolveBoard` is its board.
 - **Puzzle pool:** `scripts/build-puzzles.mjs` picks 20,000 puzzles from Lichess's public file (CC0) into `public/puzzles/`: one CSV per level, loaded when that level is opened, and an index of counts. It keeps well-tested puzzles only (popularity 85+, 500+ plays, rating deviation up to 90), checks every move with chessops, and fills level and topic pairs evenly. The source file isn't in the repo.
 

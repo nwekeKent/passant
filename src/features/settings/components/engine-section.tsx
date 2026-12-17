@@ -1,8 +1,10 @@
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { chooseBuild, maxThreads } from '@/lib/engine/load';
 import {
+  ENGINE_ARROWS,
   ENGINE_DEPTHS,
   ENGINE_LINES,
+  ENGINE_SECONDS,
   useSettingsStore,
 } from '@/store/settings-store';
 
@@ -16,8 +18,15 @@ const DEPTH_WORDS: Record<(typeof ENGINE_DEPTHS)[number], string> = {
 };
 
 export function EngineSection() {
-  const { engineDepth, engineLines, engineThreads, cloudEval, set } =
-    useSettingsStore();
+  const {
+    engineDepth,
+    engineSeconds,
+    engineLines,
+    engineArrows,
+    engineThreads,
+    cloudEval,
+    set,
+  } = useSettingsStore();
   const most = maxThreads(globalThis);
   const automatic = chooseBuild(globalThis).threads;
 
@@ -39,6 +48,16 @@ export function EngineSection() {
           onChange={(engineDepth) => set({ engineDepth })}
         />
         <SelectSetting
+          label="Stop after"
+          hint="It stops at the depth above or after this long, whichever comes first."
+          value={engineSeconds}
+          options={ENGINE_SECONDS.map((value) => ({
+            value,
+            label: value ? `${value} seconds` : 'No limit',
+          }))}
+          onChange={(engineSeconds) => set({ engineSeconds })}
+        />
+        <SelectSetting
           label="Lines"
           hint="How many of the best moves it shows."
           value={engineLines}
@@ -47,6 +66,16 @@ export function EngineSection() {
             label: String(value),
           }))}
           onChange={(engineLines) => set({ engineLines })}
+        />
+        <SelectSetting
+          label="Arrows"
+          hint="How many of the best moves it draws on the board."
+          value={engineArrows}
+          options={ENGINE_ARROWS.map((value) => ({
+            value,
+            label: value ? String(value) : 'None',
+          }))}
+          onChange={(engineArrows) => set({ engineArrows })}
         />
         <SelectSetting
           label="Threads"

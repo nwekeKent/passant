@@ -161,7 +161,10 @@ export async function importData(
       const refId =
         card.kind === 'puzzle'
           ? card.refId
-          : remap(card.kind === 'blunder' ? gameIds : noteIds, card.refId);
+          : card.kind === 'blunder'
+            ? // Its game may have been removed. The card works without it.
+              (remap(gameIds, card.refId) ?? 0)
+            : remap(noteIds, card.refId);
       if (refId === undefined) continue;
       cardIds.set(id, await db.cards.add({ ...card, refId }));
       added.cards++;

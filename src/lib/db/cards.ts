@@ -74,6 +74,56 @@ export async function deleteNoteCard(
   });
 }
 
+export type Mistake = {
+  fen: string;
+  /** SAN, as are `alsoGood`. */
+  answer: string;
+  alsoGood: string[];
+};
+
+/**
+ * Practise positions from a game where you went wrong (S4). One that's already
+ * practised with the same answer isn't added twice. Returns how many were new.
+ */
+export async function addMistakeCards(
+  gameId: number,
+  mistakes: Mistake[],
+  db: PassantDB = defaultDb,
+  now = Date.now(),
+): Promise<number> {
+  const cards = mistakes.map(({ fen, answer, alsoGood }): New<Card> => {
+    const pos = fromFen(fen);
+    for (const san of [answer, ...alsoGood]) {
+      const played = play(pos, san);
+      if ('error' in played) throw new Error(played.error);
+    }
+    const fsrs = newCardState(now);
+    return {
+      kind: 'blunder',
+      refId: gameId,
+      positionKey: positionKey(pos),
+      fen,
+      answer,
+      ...(alsoGood.length > 0 && { alsoGood }),
+      fsrs,
+      due: fsrs.due,
+    };
+  });
+  return db.transaction('rw', db.cards, async () => {
+    let added = 0;
+    for (const card of cards) {
+      const twin = await db.cards
+        .where({ positionKey: card.positionKey })
+        .filter((c) => c.answer === card.answer)
+        .first();
+      if (twin) continue;
+      await db.cards.add(card as Card);
+      added++;
+    }
+    return added;
+  });
+}
+
 /** Record a review and say when the card is due next. */
 export async function gradeCard(
   cardId: number,

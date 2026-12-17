@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { Config } from '@lichess-org/chessground/config';
-import type { DrawShape } from '@lichess-org/chessground/draw';
+import type {
+  DrawBrush,
+  DrawBrushes,
+  DrawShape,
+} from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
 
 import './board-theme.css';
@@ -10,13 +14,35 @@ import './board-theme.css';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { describePosition } from '@/lib/chess/describe';
 import { fromFen, legalDests } from '@/lib/chess/position';
+import type { MoveLabel } from '@/lib/review/classify';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/store/settings-store';
 
+import { MoveBadge } from '../move-badge';
 import { PromotionPicker, type PromotionPiece } from './promotion-picker';
 
 /** An arrow, or a circle when there's no `dest`. */
-export type BoardShape = { orig: string; dest?: string; brush: string };
+export type BoardShape = {
+  orig: string;
+  dest?: string;
+  brush: string;
+  /** A number on the arrow. */
+  label?: { text: string };
+};
+
+// The engine's arrows, by how good the move is, and the one for a move that
+// went wrong. Tokens, never colours.
+const BRUSHES = Object.fromEntries(
+  [
+    ['engine1', 'var(--engine-arrow)', 0.85, 14],
+    ['engine2', 'var(--engine-arrow)', 0.65, 10],
+    ['engine3', 'var(--engine-arrow)', 0.5, 7],
+    ['mistake', 'var(--mark-blunder)', 1, 13],
+  ].map(([key, color, opacity, lineWidth]) => [
+    key,
+    { key, color, opacity, lineWidth },
+  ]),
+) as Record<string, DrawBrush> as unknown as DrawBrushes;
 
 export type BoardProps = {
   fen: string;
@@ -33,6 +59,8 @@ export type BoardProps = {
   onMove?: (uci: string) => void;
   /** Mark the last move as a mistake or a hint instead. */
   highlight?: 'mistake' | 'hint';
+  /** What a review thought of the last move: a sign on its square. */
+  badge?: MoveLabel;
   /** Unless given, as in Settings. */
   coordinates?: boolean;
   /** Name for screen readers, before the description of the position. */
@@ -50,6 +78,7 @@ export function Board({
   movable = false,
   onMove,
   highlight,
+  badge,
   coordinates: shown,
   label = 'Board',
   className,
@@ -154,6 +183,8 @@ export function Board({
       },
       drawable: {
         enabled: canDraw,
+        // Added to chessground's own, not instead of them.
+        brushes: BRUSHES,
         onChange: (next) =>
           handleDraw.current?.(
             next.map(({ orig, dest, brush }) => ({
@@ -193,11 +224,25 @@ export function Board({
     >
       <div
         role="img"
-        aria-label={`${label}. ${describePosition(fen)}`}
+        aria-label={`${label}${badge ? `, ${badge}` : ''}. ${describePosition(fen)}`}
         className="passant-board absolute inset-0 rounded-board shadow-board"
       >
         <div ref={element} />
       </div>
+      {badge && lastMove && (
+        <span
+          // A new one for each move, so it appears again.
+          key={fen}
+          className={cn(
+            'pointer-events-none absolute z-10 flex rounded-full ring-2 ring-background',
+            animation &&
+              'fill-mode-backwards motion-safe:animate-in motion-safe:delay-150 motion-safe:duration-150 motion-safe:zoom-in-50 motion-safe:fade-in',
+          )}
+          style={badgePlace(lastMove.slice(2, 4), orientation)}
+        >
+          <MoveBadge label={badge} className="w-full" />
+        </span>
+      )}
       {pending && (
         <PromotionPicker
           color={pos.turn}
@@ -207,6 +252,22 @@ export function Board({
       )}
     </div>
   );
+}
+
+// Percent of the board. A square is 12.5.
+const BADGE = 5.5;
+
+/** On the top right corner of a square, but never over the board's edge. */
+function badgePlace(square: string, orientation: 'white' | 'black') {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const [column, row] =
+    orientation === 'white' ? [file, 7 - rank] : [7 - file, rank];
+  return {
+    width: `${BADGE}%`,
+    left: `${Math.min((column + 1) * 12.5 - BADGE * 0.65, 100 - BADGE)}%`,
+    top: `${Math.max(row * 12.5 - BADGE * 0.35, 0)}%`,
+  };
 }
 
 function fromFenPiece(fen: string, square: string) {

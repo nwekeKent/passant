@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { stopGameImport } from '@/store/game-import-store';
+import { stopGameReview } from '@/store/game-review-store';
 
 import { useDeleteEverything } from '../api';
 
@@ -60,6 +61,7 @@ export function DeleteEverything() {
             disabled={deleteAll.isPending}
             onClick={() => {
               stopGameImport();
+              stopGameReview();
               deleteAll.mutate(undefined, {
                 onSuccess: () => {
                   toast('Everything was deleted.');

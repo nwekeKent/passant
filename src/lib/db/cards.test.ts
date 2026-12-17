@@ -7,6 +7,7 @@ import type { Puzzle } from '@/lib/puzzles';
 import { startOfTomorrow } from '@/lib/study/day';
 
 import {
+  addMistakeCards,
   addNoteCard,
   deleteNoteCard,
   gradeCard,
@@ -132,5 +133,31 @@ describe('daily limit', () => {
     await gradeCard(second.id, 3, db, tomorrow);
     expect(await due(2)).toEqual([]);
     expect(await due()).toHaveLength(2);
+  });
+});
+
+describe('cards from mistakes', () => {
+  const mistake = { fen: START_FEN, answer: 'e4', alsoGood: ['d4'] };
+
+  it('ask for a better move from tomorrow, once for each position', async () => {
+    const db = freshDb();
+    expect(await addMistakeCards(7, [mistake], db, now)).toBe(1);
+    expect((await db.cards.toArray())[0]).toMatchObject({
+      kind: 'blunder',
+      refId: 7,
+      answer: 'e4',
+      alsoGood: ['d4'],
+      due: tomorrow,
+    });
+    expect(await addMistakeCards(8, [mistake], db, now)).toBe(0);
+    expect(await db.cards.count()).toBe(1);
+  });
+
+  it('are refused, all of them, if a move is not legal', async () => {
+    const db = freshDb();
+    await expect(
+      addMistakeCards(7, [mistake, { ...mistake, alsoGood: ['e5'] }], db),
+    ).rejects.toThrow('legal');
+    expect(await db.cards.count()).toBe(0);
   });
 });

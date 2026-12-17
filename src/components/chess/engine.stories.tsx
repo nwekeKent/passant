@@ -12,6 +12,8 @@ const meta = {
     fen: START_FEN,
     source: 'local',
     threads: 4,
+    arrows: 3,
+    onArrowsChange: () => {},
     onPreview: () => {},
     lines: [
       {

@@ -47,6 +47,27 @@ export function gamesUrl(query: GamesQuery): string {
   return `https://lichess.org/api/games/user/${encodeURIComponent(name)}?${params}`;
 }
 
+/**
+ * One game, analysis included if Lichess has done one. Only its id is sent.
+ * Undefined if it can't be had, for whatever reason.
+ */
+export async function fetchGame(
+  id: string,
+  signal?: AbortSignal,
+  send: typeof request = request,
+): Promise<unknown> {
+  const params = 'moves=true&evals=true&opening=true&clocks=false';
+  try {
+    const response = await send(
+      `https://lichess.org/game/export/${encodeURIComponent(id)}?${params}`,
+      { signal, headers: { Accept: 'application/json' } },
+    );
+    return response.ok ? await response.json() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Each line of a streamed body, as it arrives. */
 export async function* readLines(
   body: ReadableStream<Uint8Array>,
