@@ -1,13 +1,9 @@
 import type { MoveMark } from '@/components/chess';
 import type { MoveNode, MoveTree } from '@/lib/chess/move-tree';
 import { moveLabel } from '@/lib/chess/move-tree';
-import { fromFen, playUci } from '@/lib/chess/position';
+import { fromFen, playUci, type Side } from '@/lib/chess/position';
 import { givenMoves, type GameReview } from '@/lib/db';
-import {
-  reviewMoves,
-  type ReviewedMove,
-  type Side,
-} from '@/lib/review/classify';
+import { reviewMoves, type ReviewedMove } from '@/lib/review/classify';
 
 export type JudgedMove = ReviewedMove & {
   node: MoveNode;

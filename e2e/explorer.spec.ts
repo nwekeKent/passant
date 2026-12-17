@@ -83,7 +83,7 @@ test('explore what masters played', async ({ page }) => {
   await expect(page.getByText('Sicilian Defense')).toBeVisible();
   await expect(explorer(page).getByRole('link')).toHaveAttribute(
     'href',
-    'https://lichess.org/abcd1234',
+    'https://lichess.org/import/master/abcd1234/white',
   );
 
   // The line is in the address.
@@ -91,6 +91,26 @@ test('explore what masters played', async ({ page }) => {
   await expect(page.getByRole('img', { name: /After 1…c5/ })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('img', { name: /After 1\.e4/ })).toBeVisible();
+});
+
+test.describe('when Lichess turns it down', () => {
+  test.use({ refusals: true });
+  for (const [status, message] of [
+    [401, 'Lichess now asks for a login to show master games'],
+    [429, 'Lichess asked for a pause'],
+    [500, "Lichess didn't answer"],
+  ] as const) {
+    test(`says so when Lichess answers ${status}`, async ({ page }) => {
+      await page.route('https://explorer.lichess.org/masters?**', (route) =>
+        route.fulfill({
+          status,
+          headers: { 'access-control-allow-origin': '*' },
+        }),
+      );
+      await page.goto('/analysis/explorer');
+      await expect(explorer(page).getByRole('status')).toContainText(message);
+    });
+  }
 });
 
 test('a game asks nothing until the explorer is shown', async ({ page }) => {

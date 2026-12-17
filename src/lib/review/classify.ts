@@ -1,3 +1,4 @@
+import type { Side } from '@/lib/chess/position';
 import type { GameReview, ReviewedPosition } from '@/lib/db/types';
 import { winShare, type Score } from '@/lib/engine/score';
 
@@ -19,8 +20,6 @@ export const LABELS: MoveLabel[] = [
   'mistake',
   'blunder',
 ];
-
-export type Side = 'white' | 'black';
 
 export type ReviewedMove = {
   side: Side;

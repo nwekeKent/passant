@@ -16,6 +16,8 @@ import { kingCastlesTo, makeSquare, makeUci, parseUci } from 'chessops/util';
  */
 export type Pos = Position;
 
+export type Side = 'white' | 'black';
+
 export const START_FEN = INITIAL_FEN;
 
 export type PlayedMove = { pos: Pos; uci: string; san: string };

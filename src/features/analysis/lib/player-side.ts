@@ -21,9 +21,10 @@ export function yourSide(
   { source, headers }: Pick<Game, 'source' | 'headers'>,
   players: Pick<Player, 'id' | 'isMe'>[],
 ): 'white' | 'black' | undefined {
-  const me = players.find((player) => player.isMe);
-  if (source !== 'lichess' || !me) return undefined;
-  if (playerId(headers.White ?? '') === me.id) return 'white';
-  if (playerId(headers.Black ?? '') === me.id) return 'black';
+  if (source !== 'lichess') return undefined;
+  const isYou = (name = '') =>
+    players.some(({ id, isMe }) => isMe && id === playerId(name));
+  if (isYou(headers.White)) return 'white';
+  if (isYou(headers.Black)) return 'black';
   return undefined;
 }
