@@ -30,6 +30,7 @@ test('no page has accessibility problems, in either theme', async ({
       '/study/puzzles?level=beginner',
       '/analysis',
       '/analysis/new',
+      '/analysis/import',
       game,
       '/books',
       '/books/1',

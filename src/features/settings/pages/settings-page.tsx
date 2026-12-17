@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/layouts/page-header';
+import { PlayersSection } from '@/features/games';
 
 import {
   AboutSection,
@@ -17,6 +18,7 @@ export function SettingsPage() {
         <AppearanceSection />
         <EngineSection />
         <StudySection />
+        <PlayersSection />
         <DataSection />
         <SampleSection />
         <AboutSection />

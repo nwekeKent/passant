@@ -4,7 +4,6 @@ import { exampleTitle } from '@/lib/books/labels';
 import { toPgn } from '@/lib/chess/pgn';
 
 import { exportData, type ExportFile } from './export';
-import { treeOf } from './games';
 import { ImportError, parseExportFile } from './import';
 import { db as defaultDb, type PassantDB } from './schema';
 
@@ -38,7 +37,12 @@ function examplesPgn({ tables }: ExportFile): string {
 }
 
 const gamesPgn = ({ tables }: ExportFile) =>
-  tables.games.map((game) => toPgn(treeOf(game), game.headers)).join('\n');
+  tables.games
+    .map((game) =>
+      // As imported, unless moves were added: there may be thousands.
+      game.tree ? toPgn(game.tree, game.headers) : `${game.pgn}\n`,
+    )
+    .join('\n');
 
 /** Pack an export into one .zip, with its moves as PGN files too. */
 export async function packArchive({

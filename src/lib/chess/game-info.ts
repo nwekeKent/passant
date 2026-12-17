@@ -35,9 +35,37 @@ export function gameMeta(headers: Headers): string {
     .join(' · ');
 }
 
+const SPEED_LABELS: Record<string, string> = {
+  bullet: 'Bullet',
+  blitz: 'Blitz',
+  rapid: 'Rapid',
+  classical: 'Classical',
+  correspondence: 'Correspondence',
+};
+export const speedLabel = (speed: string) => SPEED_LABELS[speed] ?? speed;
+
+/** As `gameMeta`, with the speed instead of the event for imported games. */
+export function gameListMeta(game: {
+  headers: Headers;
+  speed?: string;
+}): string {
+  const { Opening, ECO } = game.headers;
+  const meta = game.speed
+    ? [speedLabel(game.speed), gameMeta({ ...game.headers, Event: '?' })].join(
+        ' · ',
+      )
+    : gameMeta(game.headers);
+  return [meta, known(Opening) ?? known(ECO)].filter(Boolean).join(' · ');
+}
+
 /** "23 moves" */
 export function moveCount(tree: MoveTree): string {
-  const moves = Math.ceil(mainLine(tree).length / 2);
+  return countLabel(mainLine(tree).length);
+}
+
+/** "23 moves", from the number of half-moves. */
+export function countLabel(plies: number): string {
+  const moves = Math.ceil(plies / 2);
   return `${moves} ${moves === 1 ? 'move' : 'moves'}`;
 }
 

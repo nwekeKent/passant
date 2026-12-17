@@ -6,21 +6,30 @@ import { toast } from 'sonner';
 import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { buttonVariants } from '@/components/ui/button';
+import { usePlayers } from '@/features/games';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode } from '@/lib/chess/move-tree';
 import { treeOf, type Game } from '@/lib/db';
 
 import { useSaveTree } from '../api';
+import { playerSide } from '../lib/player-side';
 import { gameMeta, gameTitle, lichessUrl } from '@/lib/chess/game-info';
 
-export function GameBoard({
+type GameBoardProps = { game: Game; search: MoveSearch };
+
+export function GameBoard(props: GameBoardProps) {
+  const players = usePlayers();
+  // The board is set up once, so it waits to know whose side to show.
+  if (!players) return null;
+  return <Loaded {...props} startFrom={playerSide(props.game, players)} />;
+}
+
+function Loaded({
   game,
   search,
-}: {
-  game: Game;
-  search: MoveSearch;
-}) {
+  startFrom,
+}: GameBoardProps & { startFrom: 'white' | 'black' }) {
   const navigate = useNavigate();
   const saveTree = useSaveTree(game.id);
   const [engineOn, setEngineOn] = useState(false);
@@ -78,7 +87,12 @@ export function GameBoard({
           </>
         }
       />
-      <BoardWorkspace {...moves} {...board} engineOn={engineOn}>
+      <BoardWorkspace
+        {...moves}
+        {...board}
+        engineOn={engineOn}
+        startFrom={startFrom}
+      >
         <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
       </BoardWorkspace>
     </>

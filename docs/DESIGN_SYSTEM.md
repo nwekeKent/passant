@@ -352,7 +352,8 @@ Minimal. 120 ms ease-out for panel and toast entry. Board piece movement uses ch
 | Home | `Home.dc.html` | Continue-reading card shows a MiniBoard of the exact stopped position. Empty state (no books yet) shows the three start options from `Welcome.dc.html`. "Connect your games" is a dashed optional card and disappears once connected. |
 | Study | `Review.dc.html` | One card at a time. The board shows the position before the move; you play. Wrong answer marks your move with `sq-mistake`. The explanation panel appears only after you answer. |
 | Analysis | `Main.dc.html` | Board, eval bar (hidden by default), explorer below the board (v2), moves and notes on the right. |
-| Analysis list | `Library.dc.html` | Tabs: My games, Pasted PGNs, From books, Lichess studies. Background analysis bar only when games are connected. |
+| Analysis list | `Library.dc.html` | Filters: All, each imported player, Pasted. Background analysis bar only when games are connected (v2). |
+| Prepare | none | As Analysis, with MoveScores above the moves: move, games, and a won/drew/lost bar in `ok`, `line-soft` and `error` tints with the percentages written in. |
 | Books shelf | `Shelf.dc.html` | Continue-reading hero, import progress per chapter, shelf grid, drop zone. |
 | Reader | `Reader.dc.html` | Focus-mode rail. Serif text in a `paper` column, board on the right. See MoveToken states. Diagrams render as MiniBoards with a "matches the board" check (v2). |
 | Paste | `Paste.dc.html` | Three numbered steps left to right: paste and start point, what was read (StatusRows + AISuggestion), preview and add. |

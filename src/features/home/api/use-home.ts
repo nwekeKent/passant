@@ -2,7 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 
 import { exampleTitle, pageLabel } from '@/lib/books/labels';
 import { getNode, moveLabel } from '@/lib/chess/move-tree';
-import { db, findSources, type Book, type NoteWithSource } from '@/lib/db';
+import {
+  db,
+  findSources,
+  listPlayers,
+  type Book,
+  type NoteWithSource,
+} from '@/lib/db';
 
 export type Reading = {
   book: Book;
@@ -47,7 +53,13 @@ async function findReading(): Promise<Reading | undefined> {
 
 /** Where reading stopped and what was saved last. Undefined while loading. */
 export function useHome():
-  | { reading?: Reading; notes: NoteWithSource[]; isNew: boolean }
+  | {
+      reading?: Reading;
+      notes: NoteWithSource[];
+      isNew: boolean;
+      /** Your own games have been imported. */
+      connected: boolean;
+    }
   | undefined {
   return useLiveQuery(async () => {
     const recent = await db.notes
@@ -61,6 +73,7 @@ export function useHome():
     return {
       reading,
       notes: await findSources(recent),
+      connected: (await listPlayers()).some((player) => player.isMe),
       isNew: !reading && recent.length === 0 && !started,
     };
   });

@@ -73,7 +73,7 @@ export function HomePage() {
   const home = useHome();
   if (!home) return null;
   if (home.isNew) return <Welcome />;
-  const { reading, notes } = home;
+  const { reading, notes, connected } = home;
   return (
     <>
       <PageHeader title="Home" />
@@ -103,6 +103,25 @@ export function HomePage() {
           <Suspense>
             <RecentNotes notes={notes} />
           </Suspense>
+        )}
+        {!connected && (
+          <Card
+            variant="dashed"
+            as="section"
+            aria-label="Connect your games"
+            className="flex flex-wrap items-center gap-4 p-5"
+          >
+            <div className="min-w-0 flex-1 basis-60">
+              <h2 className="font-semibold">Connect your games</h2>
+              <p className="text-dim">
+                Import them from Lichess with your username. Notes from your
+                books show up when the same position appears.
+              </p>
+            </div>
+            <Link to="/analysis/import" className={buttonVariants()}>
+              Import your games
+            </Link>
+          </Card>
         )}
       </div>
     </>

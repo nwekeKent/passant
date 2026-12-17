@@ -94,6 +94,7 @@ function Choice({
       <Link
         to="/notes"
         search={search}
+        activeOptions={{ exact: true }}
         aria-current={active ? 'true' : undefined}
         className={cn(
           'flex min-h-8 items-center gap-3 rounded-md px-2.5 py-1 hover:bg-raised',

@@ -1,6 +1,6 @@
 # Passant
 
-Read chess books with the board following along.
+Read chess books with the board following along. Try it at [passant.vercel.app](https://passant.vercel.app).
 
 ![Pressing moves in a book while the board follows, then guessing the next one](docs/images/reader.gif)
 
@@ -10,6 +10,7 @@ Open an EPUB and press its moves, or select them in a PDF, and play through them
 - **Guess the move:** hides the rest of the game until you find the book's next move.
 - **Notes:** tied to the position, so a note from a book turns up when the same position appears in a game.
 - **Study:** saved positions come back on a schedule, along with 20,000 built-in puzzles by level and topic.
+- **Games:** import yours from Lichess by username, or an opponent's, and see what they play in each position before you meet them.
 - **Analysis:** paste a PGN, with Stockfish running in the browser when you ask for it.
 
 ## How it works
