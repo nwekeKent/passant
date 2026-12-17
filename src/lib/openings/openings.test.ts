@@ -84,9 +84,8 @@ describe('the named lines', () => {
 });
 
 it('knows whether a side has a move in a line', () => {
-  const line = { name: '', moves: ['e4'] };
-  expect(hasMoveFor('white', line)).toBe(true);
-  expect(hasMoveFor('black', line)).toBe(false);
+  expect(hasMoveFor('white', ['e4'])).toBe(true);
+  expect(hasMoveFor('black', ['e4'])).toBe(false);
 });
 
 it('writes moves with their numbers', () => {

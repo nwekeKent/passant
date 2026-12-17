@@ -8,10 +8,9 @@ export {
   useAddLines,
   useCardLines,
   useGuides,
-  useLine,
+  useLearnedLine,
   useLines,
   useNamedLines,
-  useNameOfLine,
   useRemoveLine,
 } from './use-lines';
 export { useGradeCard } from './use-grade-card';

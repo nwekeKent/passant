@@ -1,6 +1,5 @@
+import type { Side } from '@/lib/chess/position';
 import type { GuideText } from './guides';
-
-export type Side = 'white' | 'black';
 
 /** A line to learn, from the starting position. */
 export type OpeningLine = {
@@ -122,7 +121,7 @@ export function searchLines(
 }
 
 /** Whether a side has a move to learn in it. */
-export const hasMoveFor = (side: Side, { moves }: OpeningLine) =>
+export const hasMoveFor = (side: Side, moves: string[]) =>
   moves.length >= (side === 'white' ? 1 : 2);
 
 /** "1.e4 e5 2.Nf3" */

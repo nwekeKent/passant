@@ -6,12 +6,19 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { pathTo, type MoveTree, type NodeId } from '@/lib/chess/move-tree';
+import { useOpeningName } from '@/hooks';
+import { movesToTree } from '@/lib/chess/line';
+import {
+  mainLine,
+  pathTo,
+  type MoveTree,
+  type NodeId,
+} from '@/lib/chess/move-tree';
 import { positionKey } from '@/lib/chess/position-key';
-import { START_FEN } from '@/lib/chess/position';
-import { formatMoves, hasMoveFor, type Side } from '@/lib/openings/catalog';
+import { START_FEN, type Side } from '@/lib/chess/position';
+import { formatMoves, hasMoveFor } from '@/lib/openings/catalog';
 
-import { useAddLines, useNameOfLine } from '../api';
+import { useAddLines } from '../api';
 import { LineMoves } from './line-moves';
 
 type PractiseLineProps = {
@@ -59,11 +66,11 @@ function LineForm({ moves, side: first }: { moves: string[]; side?: Side }) {
   const id = useId();
   const navigate = useNavigate();
   const add = useAddLines();
-  const known = useNameOfLine(moves);
+  const known = useOpeningName(START_FEN, mainLine(movesToTree(moves)));
   const [typed, setTyped] = useState<string>();
   const [side, setSide] = useState<Side>(first ?? 'white');
   const name = typed ?? known ?? '';
-  const playable = hasMoveFor(side, { name, moves });
+  const playable = hasMoveFor(side, moves);
 
   return (
     <form

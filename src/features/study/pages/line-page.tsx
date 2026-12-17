@@ -8,13 +8,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { useMoveTree, type MoveSearch } from '@/hooks';
-import { lineToTree } from '@/lib/chess/line';
+import { movesToTree } from '@/lib/chess/line';
 import { getNode, mainLine, moveLabel } from '@/lib/chess/move-tree';
 import { START_FEN } from '@/lib/chess/position';
 import type { Solve } from '@/lib/chess/solve';
 import type { Line } from '@/lib/db';
 
-import { useGuides, useLine, useRemoveLine } from '../api';
+import { useGuides, useLearnedLine, useRemoveLine } from '../api';
 import { commentsFor } from '../lib/line-comments';
 
 export type LinePageSearch = MoveSearch & {
@@ -30,7 +30,7 @@ export function LinePage({
   id: number;
   search: LinePageSearch;
 }) {
-  const line = useLine(id);
+  const line = useLearnedLine(id);
   if (line === undefined) return null;
   if (line === null) {
     return (
@@ -67,7 +67,7 @@ function GoThrough({ line, search }: { line: Line; search: MoveSearch }) {
   const [engineOn, setEngineOn] = useState(false);
   const params = { lineId: String(line.id) };
   const moves = useMoveTree({
-    initialTree: lineToTree(line.moves.join('_')),
+    initialTree: movesToTree(line.moves),
     search,
     onNavigate: (next, { replace }) =>
       void navigate({
@@ -211,7 +211,8 @@ function Play({ line }: { line: Line }) {
   return (
     <>
       <PageHeader
-        title={line.name}
+        // Its name can give a move away, and may be the moves themselves.
+        title={end ? line.name : 'Play it from memory'}
         breadcrumb={crumb}
         actions={
           <Link
@@ -235,14 +236,14 @@ function Play({ line }: { line: Line }) {
         onEnd={setEnd}
       >
         <Card>
-          <CardHeader title={end ? 'The whole line' : 'From memory'} />
+          <CardHeader title={end ? 'The whole line' : 'Your moves'} />
           <CardBody className="flex flex-col items-start gap-4">
             <p className="text-dim">
               {end
                 ? end.missed
                   ? 'Some moves needed a second try. Play it once more while it is fresh.'
                   : 'Every move right. It comes back as practice cards.'
-                : 'Play your moves. The other side answers by itself. A wrong move is taken back, so you can try again.'}
+                : 'Play your moves. The other side answers by itself. A wrong move is taken back, so you can try again. The name of the line shows at the end.'}
             </p>
             {end && (
               <Button
