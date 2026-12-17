@@ -32,6 +32,7 @@ export function PuzzlePicker({ level: chosen }: { level?: LevelId }) {
             search={{ level: id }}
             replace
             resetScroll={false}
+            activeOptions={{ exact: true }}
             aria-current={id === level ? 'true' : undefined}
             className={cn(
               'flex min-h-11 flex-col justify-center rounded-md border border-line-strong bg-card px-3.5 py-1.5 hover:bg-raised',
