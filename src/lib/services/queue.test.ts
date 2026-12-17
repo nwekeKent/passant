@@ -22,6 +22,23 @@ describe('request queue', () => {
     await Promise.all([b, other]);
   });
 
+  it('holds the host until a streamed body has been used', async () => {
+    const fetcher = vi.fn(async () => ok());
+    const request = createQueue(fetcher);
+    let finish = () => {};
+    const first = request('https://one.test/a', {}, async (response) => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      return response.text();
+    });
+    const second = request('https://one.test/b');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    finish();
+    expect(await first).toBe('ok');
+    await second;
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it('pauses a host for a minute after a 429', async () => {
     let time = 0;
     const fetcher = vi

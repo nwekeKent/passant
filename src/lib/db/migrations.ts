@@ -5,7 +5,7 @@ import type Dexie from 'dexie';
  * shipped: users' books live only here. Add a new `db.version(n)` with an
  * `.upgrade()` instead.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function applyMigrations(db: Dexie) {
   db.version(1).stores({
@@ -21,4 +21,9 @@ export function applyMigrations(db: Dexie) {
   });
   // Puzzles (P1–P3).
   db.version(2).stores({ puzzleAttempts: '++id, puzzleId, at' });
+  // Games by player (G1).
+  db.version(3).stores({
+    games:
+      '++id, &[source+sourceId], source, playedAt, *positionKeys, *players',
+  });
 }

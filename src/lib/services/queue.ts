@@ -14,6 +14,9 @@ type Lane = { tail: Promise<unknown>; blockedUntil: number };
 /**
  * One request at a time per host. After a 429 the host gets no requests for a
  * minute: calls made meanwhile fail at once, so the UI can say why.
+ *
+ * Without `consume`, the next request may start once the headers are here. With
+ * it, a streamed body is read inside, and the next one waits until it's done.
  */
 export function createQueue(
   fetcher: typeof fetch = (...args) => fetch(...args),
@@ -21,10 +24,17 @@ export function createQueue(
 ) {
   const lanes = new Map<string, Lane>();
 
-  return function request(
+  function request(url: string, init?: RequestInit): Promise<Response>;
+  function request<T>(
+    url: string,
+    init: RequestInit,
+    consume: (response: Response) => Promise<T>,
+  ): Promise<T>;
+  function request<T>(
     url: string,
     init: RequestInit = {},
-  ): Promise<Response> {
+    consume?: (response: Response) => Promise<T>,
+  ): Promise<Response | T> {
     const { host } = new URL(url);
     const lane = lanes.get(host) ?? {
       tail: Promise.resolve(),
@@ -40,13 +50,14 @@ export function createQueue(
         lane.blockedUntil = now() + RATE_LIMIT_PAUSE_MS;
         throw new RateLimitedError(host);
       }
-      return response;
+      return consume ? consume(response) : response;
     };
     const result = lane.tail.then(run);
     // The next request waits for this one whether or not it worked.
     lane.tail = result.catch(() => undefined);
     return result;
-  };
+  }
+  return request;
 }
 
 export const request = createQueue();

@@ -31,10 +31,10 @@ export function parsePgnDate(date: string | undefined): number | undefined {
   return Number.isNaN(time) ? undefined : time;
 }
 
-/** Keys of every main-line position, the starting one included. */
+/** The key after each main-line move, with the starting position's first. */
 export function mainLineKeys(tree: MoveTree): string[] {
   const fens = [tree.startFen, ...mainLine(tree).map((n) => n.fenAfter)];
-  return [...new Set(fens.map(positionKey))];
+  return fens.map(positionKey);
 }
 
 function toRecord({ headers, tree }: PgnGame): New<Game> {
@@ -86,4 +86,38 @@ export async function savePgnGames(
 /** The game's moves with the player's variations, or as imported. */
 export function treeOf(game: Game): MoveTree {
   return game.tree ?? parsePgn(game.pgn)[0].tree;
+}
+
+export type GameFilter = {
+  /** A `Player.id`. */
+  player?: string;
+  /** Only games pasted in. */
+  pasted?: boolean;
+};
+
+/**
+ * The most recent games and how many there are. Reads only keys until it knows
+ * which to load, so it stays quick with thousands.
+ */
+export async function listGames(
+  { player, pasted }: GameFilter,
+  limit: number,
+  db: PassantDB = defaultDb,
+): Promise<{ games: Game[]; total: number }> {
+  const matching = await (
+    player
+      ? db.games.where('players').equals(player)
+      : pasted
+        ? db.games.where('source').equals('pgn')
+        : db.games.toCollection()
+  ).primaryKeys();
+  const left = new Set(matching);
+  const ids: number[] = [];
+  for (const id of await db.games.orderBy('playedAt').reverse().primaryKeys()) {
+    if (left.delete(id)) ids.push(id);
+  }
+  // No date: after the rest, the last added first.
+  ids.push(...[...left].sort((a, b) => b - a));
+  const games = await db.games.bulkGet(ids.slice(0, limit));
+  return { games: games.filter((game) => !!game), total: ids.length };
 }

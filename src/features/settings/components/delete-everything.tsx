@@ -3,6 +3,7 @@ import { TrashIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { stopGameImport } from '@/store/game-import-store';
 
 import { useDeleteEverything } from '../api';
 
@@ -57,15 +58,16 @@ export function DeleteEverything() {
             variant="danger"
             size="sm"
             disabled={deleteAll.isPending}
-            onClick={() =>
+            onClick={() => {
+              stopGameImport();
               deleteAll.mutate(undefined, {
                 onSuccess: () => {
                   toast('Everything was deleted.');
                   close();
                 },
                 onError: () => toast("That couldn't be deleted. Try again."),
-              })
-            }
+              });
+            }}
           >
             Yes, delete everything
           </Button>

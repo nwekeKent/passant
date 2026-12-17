@@ -45,7 +45,22 @@ export {
   type NoteWithSource,
   type SourceRef,
 } from './notes';
-export { savePgnGames, treeOf, type SavedGames } from './games';
+export {
+  listGames,
+  savePgnGames,
+  treeOf,
+  type GameFilter,
+  type SavedGames,
+} from './games';
+export {
+  countGames,
+  getPlayer,
+  listPlayers,
+  playerId,
+  removePlayer,
+  saveImported,
+  SPEEDS,
+} from './players';
 export { clearData } from './clear';
 export { dueCards } from './due';
 export type * from './types';

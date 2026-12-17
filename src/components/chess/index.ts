@@ -11,6 +11,7 @@ export { EnginePanel } from './engine-panel';
 export { EngineToggle } from './engine-toggle';
 export { EvalBar } from './eval-bar';
 export { MoveInput } from './move-input';
+export { MoveScores } from './move-scores';
 export { HiddenMove, MoveList } from './move-list';
 export { SolveBoard } from './solve-board';
 export { MoveToken, type MoveTokenState } from './move-token';

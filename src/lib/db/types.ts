@@ -81,6 +81,30 @@ export type GameAnalysis = {
   best: string;
 };
 
+export type Speed =
+  | 'bullet'
+  | 'blitz'
+  | 'rapid'
+  | 'classical'
+  | 'correspondence';
+
+/** Someone whose games are imported: you, or a person you'll play (G1). */
+export type Player = {
+  /** "lichess:name", in lower case. What games list in `players`. */
+  id: string;
+  name: string;
+  isMe: boolean;
+  speeds: Speed[];
+  /**
+   * Every game of these speeds between the two is here. Both missing: none
+   * have been found yet.
+   */
+  oldest?: number;
+  newest?: number;
+  /** There's nothing before `oldest`. */
+  complete?: boolean;
+};
+
 export type Game = {
   id: number;
   source: 'lichess' | 'chesscom' | 'pgn';
@@ -90,6 +114,15 @@ export type Game = {
   tree?: MoveTree;
   headers: Record<string, string>;
   playedAt?: number;
+  /** Imported games: the accounts that played, as `Player.id`. */
+  players?: string[];
+  speed?: Speed;
+  /** Imported games: the moves in SAN, with spaces between. */
+  moves?: string;
+  /**
+   * The main line's positions from the start, one per move. Pasted games
+   * saved before version 3 have repeated positions once.
+   */
   positionKeys: string[];
   analysis?: GameAnalysis[];
 };
