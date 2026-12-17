@@ -17,6 +17,7 @@ import { startGameReview, useGameReviewStore } from '@/store/game-review-store';
 import { useCheckMistakes, useSaveTree } from '../api';
 import { playerSide, yourSide } from '../lib/player-side';
 import { mistakesOf, readReview } from '../lib/read-review';
+import { Explorer, ExplorerToggle } from './explorer';
 import { RetryMistakes } from './retry-mistakes';
 import { ReviewPanel, ReviewProgress } from './review-panel';
 import { gameMeta, gameTitle, lichessUrl } from '@/lib/chess/game-info';
@@ -45,6 +46,7 @@ function Loaded({
   const navigate = useNavigate();
   const saveTree = useSaveTree(game.id);
   const [engineOn, setEngineOn] = useState(false);
+  const [exploring, setExploring] = useState(false);
   const moves = useMoveTree({
     initialTree: treeOf(game),
     search,
@@ -135,6 +137,7 @@ function Loaded({
                   : 'Review game'}
               </Button>
             )}
+            <ExplorerToggle on={exploring} onChange={setExploring} />
             <EngineToggle on={engineOn} onChange={setEngineOn} />
             <SavePosition
               fen={fen}
@@ -156,19 +159,22 @@ function Loaded({
           read?.moves.find(({ node }) => node.id === moves.currentId)?.label
         }
         before={
-          read ? (
-            <ReviewPanel
-              read={read}
-              headers={game.headers}
-              currentId={moves.currentId}
-              you={you}
-              onSelect={(id) => moves.goTo(id, { replace: true })}
-              checking={check.isPending}
-              onRetry={retry}
-            />
-          ) : (
-            <ReviewProgress game={game} />
-          )
+          <>
+            {exploring && <Explorer {...moves} side={you ?? startFrom} />}
+            {read ? (
+              <ReviewPanel
+                read={read}
+                headers={game.headers}
+                currentId={moves.currentId}
+                you={you}
+                onSelect={(id) => moves.goTo(id, { replace: true })}
+                checking={check.isPending}
+                onRetry={retry}
+              />
+            ) : (
+              <ReviewProgress game={game} />
+            )}
+          </>
         }
       >
         <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />

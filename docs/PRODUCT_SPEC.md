@@ -78,7 +78,7 @@ Full behaviour and acceptance criteria are in `FEATURES.md`. Tags: **v1** first 
 
 ### Analysis
 - **v1** Paste a PGN; board, move tree with variations, on-demand engine; save a position as a note
-- **v2** Lichess opening explorer (masters, Lichess database, your own games)
+- **v2** Opening explorer (Lichess's masters database, your own games)
 - **v2** Import your games: Lichess (OAuth) and Chess.com (username), incremental sync
 - **v2** Background analysis of your games to find blunders
 - **later** Plain-language explanations of mistakes, written from engine lines; stats

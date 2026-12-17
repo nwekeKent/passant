@@ -341,7 +341,7 @@ src/
 ├── features/
 │   ├── home/                    pages/home-page.tsx, components/, api/
 │   ├── study/                   pages/ (study, session, puzzles), components/ (card-review, puzzle-run…), api/, lib/
-│   ├── analysis/                pages/ (game-list, game, paste-pgn), components/ (explorer…), api/
+│   ├── analysis/                pages/ (game-list, game, paste-pgn, explorer), components/ (explorer…), api/
 │   ├── books/                   pages/ (shelf, book, reader, paste-moves), components/, api/, hooks/
 │   ├── notes/                   pages/notes-page.tsx, components/ (note-sheet, note-card), api/
 │   ├── games/                   pages/ (import-games, prepare), components/ (import-form, players-section…), api/; later Chess.com, background analysis
@@ -394,6 +394,7 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/analysis/new` | Paste a PGN |
 | `/analysis/import` | Import from Lichess, and the players imported |
 | `/analysis/prepare/$player?as=black&line=e4_c5&ply=2` | An opponent's games, position by position |
+| `/analysis/explorer?line=e4_c5&ply=2` | Opening explorer, from the starting position |
 | `/analysis/$gameId?ply=24` | Game on the board at a ply |
 | `/books` | Shelf |
 | `/books/$bookId` | Book overview: chapters, examples, progress |
@@ -639,8 +640,8 @@ All optional. Each has a client in `lib/services/` that goes through `lib/servic
 
 | Service | Host | Used for | Auth | Cache |
 |---|---|---|---|---|
-| Lichess masters explorer | `explorer.lichess.ovh` | Masters stats; find the game behind a snippet | Check current docs: explorer may require a Lichess token | 30 days |
-| Lichess explorer (lichess db, player) | `explorer.lichess.ovh` | Opening stats; your own games | as above | 7 days |
+| Lichess masters explorer | `explorer.lichess.org/masters` | Masters stats (A3); find the game behind a snippet (B11, not built) | none needed when tried on 2026-12-17, though Lichess's API docs list a login; a 401 is shown as such | 30 days |
+| Lichess explorer (lichess db, player) | `explorer.lichess.org/lichess`, `/player` | Not used | 401 without a login | — |
 | Lichess cloud eval | `lichess.org/api/cloud-eval` | Instant evals for known positions | none | 7 days |
 | Lichess tablebase | `tablebase.lichess.ovh` | ≤7-piece verdicts | none | forever |
 | Lichess games | `lichess.org/api/games/user/{name}` | Import (NDJSON stream) | none | n/a |

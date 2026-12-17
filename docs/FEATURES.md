@@ -248,7 +248,19 @@ After a retry (G3), tick the mistakes to keep. Each becomes a `blunder` card: th
 - [ ] Notes for the current position (from any source) appear in the side panel.
 
 ### A3 · Opening explorer — v2
-Tabs: Masters, Lichess, My games. Moves with game counts, W/D/L bars (white, grey, dark — each segment also labelled with its percentage), average rating. "My games" is computed locally from the `positionKeys` index. Offline: Masters and Lichess tabs say "needs a connection"; My games still works.
+**Behaviour**
+- `/analysis/explorer`, and "Show explorer" on any game. Off until it's opened; not available while retrying mistakes.
+- The opening's name, then the moves played from the position, most often first: how many games, the results, and on Masters the average rating. Pressing a move plays it.
+- **Masters:** Lichess's database of master games. Results as White won, drew, Black won, in white, grey and dark with the percentages written in. A few top games open on Lichess.
+- **Your games:** the games imported for you (G1), from your side, as White or Black. Worked out on this device.
+- Only the position is sent, 300 ms after stopping on it, and the answer is kept for 30 days.
+- There's no tab for ordinary players' games: Lichess only answers that with a login.
+
+**Acceptance**
+- [x] Nothing is asked of Lichess until the explorer is open on Masters.
+- [x] A move that isn't legal is left out and counted, never offered.
+- [x] Without a connection, Your games, opening names and positions seen before still work, and Masters says it needs one.
+- [x] If Lichess asks for a login or for a pause, it says so.
 
 ---
 
