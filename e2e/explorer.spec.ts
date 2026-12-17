@@ -156,6 +156,7 @@ test('your games, offline too', async ({ page, context }) => {
 
   // Back online, it asks by itself.
   await page.getByRole('button', { name: 'Masters' }).click();
+  await expect(page.getByText('need a connection')).toBeVisible();
   await context.setOffline(false);
   await expect(
     explorer(page).getByRole('button', { name: /^1…c5/ }),
