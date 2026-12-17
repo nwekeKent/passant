@@ -32,8 +32,11 @@ export {
   deleteNoteCard,
   gradeCard,
   noteCard,
+  removeCard,
+  restoreCard,
   savePuzzleAttempt,
   type Mistake,
+  type RemovedCard,
 } from './cards';
 export {
   cleanTags,

@@ -5,7 +5,7 @@ import { startOfTomorrow } from '@/lib/study/day';
 import { newCardState, review, type Grade } from '@/lib/study/scheduler';
 
 import { db as defaultDb, type PassantDB } from './schema';
-import type { Card, New, Note } from './types';
+import type { Card, New, Note, Review } from './types';
 
 const isFromNote = (card: Card) =>
   card.kind === 'find-move' || card.kind === 'recall-note';
@@ -71,6 +71,36 @@ export async function deleteNoteCard(
   await db.transaction('rw', [db.cards, db.reviews], async () => {
     const card = await noteCard(noteId, db);
     if (card) await deleteCard(card.id, db);
+  });
+}
+
+export type RemovedCard = { card: Card; reviews: Review[] };
+
+/**
+ * Stop practising a card, whatever it came from. Gives back what
+ * `restoreCard` needs to undo it, or undefined if it was gone already.
+ */
+export async function removeCard(
+  id: number,
+  db: PassantDB = defaultDb,
+): Promise<RemovedCard | undefined> {
+  return db.transaction('rw', [db.cards, db.reviews], async () => {
+    const card = await db.cards.get(id);
+    if (!card) return undefined;
+    const reviews = await db.reviews.where({ cardId: id }).toArray();
+    await deleteCard(id, db);
+    return { card, reviews };
+  });
+}
+
+/** Put a card back as it was, history and due date included. */
+export async function restoreCard(
+  { card, reviews }: RemovedCard,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  await db.transaction('rw', [db.cards, db.reviews], async () => {
+    await db.cards.put(card);
+    await db.reviews.bulkPut(reviews);
   });
 }
 
