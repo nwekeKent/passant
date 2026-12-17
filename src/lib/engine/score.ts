@@ -9,6 +9,13 @@ export function formatScore(score: Score): string {
   return sign + (Math.abs(score.cp) / 100).toFixed(2);
 }
 
+/** "0.3", "12", "#3": the size only, for where it's clear who is ahead. */
+export function shortScore(score: Score): string {
+  if ('mate' in score) return `#${Math.abs(score.mate)}`;
+  const pawns = Math.abs(score.cp) / 100;
+  return pawns < 9.95 ? pawns.toFixed(1) : pawns.toFixed(0);
+}
+
 /** White's share of the eval bar, 0–1. Same curve as Lichess's win chances. */
 export function winShare(score: Score): number {
   if ('mate' in score) return score.mate > 0 ? 1 : 0;

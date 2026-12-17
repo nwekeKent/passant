@@ -20,7 +20,7 @@ export function maxThreads(scope: Scope): number {
 
 /**
  * Multi-threaded only where SharedArrayBuffer works (ARCHITECTURE.md §10).
- * Without a number of threads in mind, it leaves a core for the app.
+ * Without a number of threads in mind, it takes two: more get hot for little.
  */
 export function chooseBuild(scope: Scope, wanted = 0): EngineBuild {
   const { hardwareConcurrency = 1, deviceMemory = 8 } = scope.navigator ?? {};
@@ -30,7 +30,7 @@ export function chooseBuild(scope: Scope, wanted = 0): EngineBuild {
     threads: wanted
       ? Math.min(wanted, maxThreads(scope))
       : isolated
-        ? Math.min(Math.max(hardwareConcurrency - 1, 1), 4)
+        ? Math.min(Math.max(hardwareConcurrency - 1, 1), 2)
         : 1,
     hashMb: deviceMemory < 4 ? 32 : 64,
   };
@@ -46,10 +46,45 @@ export function getEngine(threads = 0) {
     shared = undefined;
   }
   if (!shared || shared.engine.failed) {
-    const worker = new Worker(
-      `${import.meta.env.BASE_URL}engine/${build.file}`,
-    );
-    shared = { build, engine: new Engine(worker, build) };
+    shared = { build, engine: startEngine(build) };
   }
   return shared;
+}
+
+function startEngine(build: EngineBuild): Engine {
+  return new Engine(
+    new Worker(`${import.meta.env.BASE_URL}engine/${build.file}`),
+    build,
+  );
+}
+
+/** Another engine, on one core, for longer work. Dispose of it afterwards. */
+export const startBackgroundEngine = () =>
+  startEngine(chooseBuild(globalThis as Scope, 1));
+
+// Background work waits while the engine on screen is thinking.
+let thinking = 0;
+let waiting: (() => void)[] = [];
+
+/** Call it when the engine on screen starts. Returns what to call after. */
+export function holdBackground(): () => void {
+  thinking++;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    if (--thinking > 0) return;
+    for (const go of waiting) go();
+    waiting = [];
+  };
+}
+
+/** Resolves when nothing on screen is thinking, or when `signal` aborts. */
+export async function backgroundTurn(signal: AbortSignal): Promise<void> {
+  while (thinking > 0 && !signal.aborted) {
+    await new Promise<void>((resolve) => {
+      waiting.push(resolve);
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
+  }
 }

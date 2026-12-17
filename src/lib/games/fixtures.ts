@@ -8,6 +8,8 @@ type Options = {
   at: number;
   speed?: string;
   variant?: string;
+  /** As Lichess gives it, one entry for each move. */
+  analysis?: object[];
 };
 
 export function lichessLine({
@@ -19,6 +21,7 @@ export function lichessLine({
   at,
   speed = 'blitz',
   variant = 'standard',
+  analysis,
 }: Options): string {
   const numbered = moves
     .split(' ')
@@ -35,6 +38,7 @@ export function lichessLine({
       black: { user: { name: black } },
     },
     moves,
+    analysis,
     pgn: `[Event "rated ${speed} game"]\n[Site "https://lichess.org/${id}"]\n[Date "${date}"]\n[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n[Opening "Sicilian Defense"]\n\n${numbered} ${result}\n\n\n`,
   });
 }

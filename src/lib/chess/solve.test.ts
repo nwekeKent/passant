@@ -82,4 +82,15 @@ describe('solving', () => {
     solve = playOn(solve);
     expect(solve).toMatchObject({ next: 'nobody', missed: true });
   });
+
+  it('takes another move that is as good, only at the end', () => {
+    const one = { fen: START_FEN, moves: ['e4'], alsoGood: ['d4', 'e5'] };
+    expect(ok(tryMove(startSolve(one), 'd2d4'))).toMatchObject({
+      next: 'nobody',
+      missed: false,
+    });
+    expect(ok(tryMove(startSolve(one), 'c4')).wrong?.san).toBe('c4');
+    const two = { ...one, moves: ['e4', 'e5', 'Nf3'] };
+    expect(ok(tryMove(startSolve(two), 'd4')).wrong?.san).toBe('d4');
+  });
 });

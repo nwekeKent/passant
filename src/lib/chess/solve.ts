@@ -14,6 +14,8 @@ export type Problem = {
   moves: string[];
   /** A puzzle starts with the opponent's move, which sets the problem. */
   opponentStarts?: boolean;
+  /** Other moves that end it as well as the last one does. UCI or SAN. */
+  alsoGood?: string[];
 };
 
 export type SolvedMove = { san: string; uci: string; ply: number; fen: string };
@@ -94,8 +96,15 @@ export function tryMove(solve: Solve, move: string): Solve | { error: string } {
   if ('error' in answer) throw new Error(answer.error);
   if (played.uci === answer.uci) return playOn(solve);
   const tried = toMove(played);
+  const isLast = solve.played.length === solve.problem.moves.length - 1;
+  const alsoGood =
+    isLast &&
+    solve.problem.alsoGood?.some((other) => {
+      const known = playEither(solve.fen, other);
+      return !('error' in known) && known.uci === played.uci;
+    });
   // Any checkmate is as good as the expected one, and ends it.
-  if (played.pos.isCheckmate()) {
+  if (alsoGood || played.pos.isCheckmate()) {
     return {
       ...solve,
       played: [...solve.played, tried],

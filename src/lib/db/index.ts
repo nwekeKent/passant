@@ -27,11 +27,13 @@ export {
   type ReadMoves,
 } from './books';
 export {
+  addMistakeCards,
   addNoteCard,
   deleteNoteCard,
   gradeCard,
   noteCard,
   savePuzzleAttempt,
+  type Mistake,
 } from './cards';
 export {
   cleanTags,
@@ -46,8 +48,10 @@ export {
   type SourceRef,
 } from './notes';
 export {
+  givenMoves,
   listGames,
   savePgnGames,
+  saveReview,
   treeOf,
   type GameFilter,
   type SavedGames,

@@ -2,7 +2,7 @@ import { START_FEN } from '@/lib/chess/position';
 
 import { Engine, type EnginePort } from './engine';
 import { chooseBuild } from './load';
-import { describeScore, formatScore, winShare } from './score';
+import { describeScore, formatScore, shortScore, winShare } from './score';
 import { parseInfo, resolvePv } from './uci';
 
 const BLACK_FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -59,6 +59,13 @@ describe('Engine', () => {
     expect(await result).toEqual([
       { rank: 1, depth: 1, score: { cp: 30 }, pv: ['e2e4'] },
     ]);
+  });
+
+  it('can stop after some time', () => {
+    const { port, engine } = setup();
+    port.boot();
+    void collect(engine.analyse(START_FEN, { ...OPTIONS, seconds: 8 }));
+    expect(port.sent.at(-1)).toBe('go depth 10 movetime 8000');
   });
 
   it('a new position ends the old one at once and waits for bestmove', async () => {
@@ -148,6 +155,13 @@ describe('score', () => {
     expect(describeScore({ mate: -3 })).toBe('Black mates in 3');
   });
 
+  it('shortens', () => {
+    expect(shortScore({ cp: -34 })).toBe('0.3');
+    expect(shortScore({ cp: 994 })).toBe('9.9');
+    expect(shortScore({ cp: 1234 })).toBe('12');
+    expect(shortScore({ mate: -3 })).toBe('#3');
+  });
+
   it('gives White a share between 0 and 1', () => {
     expect(winShare({ cp: 0 })).toBe(0.5);
     expect(winShare({ cp: 300 })).toBeGreaterThan(0.7);
@@ -160,7 +174,7 @@ describe('chooseBuild', () => {
     const navigator = { hardwareConcurrency: 10 };
     expect(chooseBuild({ crossOriginIsolated: true, navigator })).toEqual({
       file: 'stockfish-19-lite.js',
-      threads: 4,
+      threads: 2,
       hashMb: 64,
     });
     expect(

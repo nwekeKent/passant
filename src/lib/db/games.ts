@@ -1,9 +1,9 @@
-import { mainLine, type MoveTree } from '@/lib/chess/move-tree';
+import { mainLine, type MoveNode, type MoveTree } from '@/lib/chess/move-tree';
 import { parsePgn, toPgn, type PgnGame } from '@/lib/chess/pgn';
 import { positionKey } from '@/lib/chess/position-key';
 
 import { db as defaultDb, type PassantDB } from './schema';
-import type { Game, New } from './types';
+import type { Game, GameReview, New } from './types';
 
 /** cyrb53: a small, stable 53-bit hash. Identifies a pasted game, no more. */
 function hash(text: string): string {
@@ -86,6 +86,26 @@ export async function savePgnGames(
 /** The game's moves with the player's variations, or as imported. */
 export function treeOf(game: Game): MoveTree {
   return game.tree ?? parsePgn(game.pgn)[0].tree;
+}
+
+/** The moves that were played, without any added at the end. */
+export function givenMoves(tree: MoveTree): MoveNode[] {
+  const moves = mainLine(tree);
+  const added = moves.findIndex((node) => node.source === 'user');
+  return added === -1 ? moves : moves.slice(0, added);
+}
+
+export async function saveReview(
+  gameId: number,
+  review: GameReview,
+  db: PassantDB = defaultDb,
+): Promise<void> {
+  await db.games
+    .where('id')
+    .equals(gameId)
+    .modify((game) => {
+      game.review = review;
+    });
 }
 
 export type GameFilter = {

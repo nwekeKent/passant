@@ -3,6 +3,7 @@ import { parsePgn } from '@/lib/chess/pgn';
 import { mainLineKeys } from '@/lib/db/games';
 import { playerId, SPEEDS } from '@/lib/db/players';
 import type { Game, New, Speed } from '@/lib/db/types';
+import { reviewFromLichess, type LichessAnalysis } from '@/lib/review/lichess';
 
 export type Skipped = {
   /** Chess960 and the like, which the board can't show. */
@@ -21,7 +22,7 @@ export type ReadGames = {
   names: Record<string, string>;
 };
 
-type LichessGame = {
+type LichessGame = LichessAnalysis & {
   id: string;
   variant: string;
   speed: string;
@@ -87,6 +88,10 @@ export function readLichessGames(lines: string[]): ReadGames {
       continue;
     }
     const [{ headers, tree }] = parsed;
+    const review = reviewFromLichess(
+      [tree.startFen, ...mainLine(tree).map((node) => node.fenAfter)],
+      game,
+    );
     read.games.push({
       source: 'lichess',
       sourceId: game.id,
@@ -99,6 +104,7 @@ export function readLichessGames(lines: string[]): ReadGames {
         .map((node) => node.san)
         .join(' '),
       positionKeys: mainLineKeys(tree),
+      ...(review && { review }),
     });
   }
   return read;

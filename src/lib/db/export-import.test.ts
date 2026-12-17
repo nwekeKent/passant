@@ -240,4 +240,46 @@ describe('validation', () => {
       }),
     ).toThrow('missing its chapters');
   });
+
+  it('keeps a review, and mistakes whose game was removed', async () => {
+    const from = freshDb();
+    const review = { depth: 16, positions: [], book: 0, finishedAt: 5 };
+    const gameId = await from.games.add({
+      source: 'pgn',
+      sourceId: 'reviewed',
+      pgn: '1. e4 *',
+      headers: {},
+      positionKeys: [START],
+      review,
+    });
+    const card = {
+      kind: 'blunder' as const,
+      positionKey: START,
+      fen: `${START} 0 1`,
+      answer: 'e4',
+      alsoGood: ['d4'],
+      fsrs,
+      due: 5,
+    };
+    await from.cards.bulkAdd([
+      { ...card, refId: gameId },
+      { ...card, refId: 999 },
+    ]);
+    const to = freshDb();
+    // So that ids don't happen to match.
+    await to.games.add({
+      source: 'pgn',
+      sourceId: 'other',
+      pgn: '1. d4 *',
+      headers: {},
+      positionKeys: [],
+    });
+    await importData(to, await exportData(from));
+    const game = await to.games.where({ source: 'pgn' }).last();
+    expect(game).toMatchObject({ sourceId: 'reviewed', review });
+    expect(await to.cards.toArray()).toMatchObject([
+      { refId: game!.id, alsoGood: ['d4'] },
+      { refId: 0, answer: 'e4' },
+    ]);
+  });
 });

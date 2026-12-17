@@ -10,7 +10,12 @@ export type EnginePort = {
 
 export type EngineOptions = { threads: number; hashMb: number };
 
-export type AnalyseOptions = { depth: number; multiPv: number };
+export type AnalyseOptions = {
+  depth: number;
+  multiPv: number;
+  /** Stop after this long, even if it isn't that deep yet. */
+  seconds?: number;
+};
 
 class Search {
   readonly fen: string;
@@ -122,7 +127,9 @@ export class Engine {
       `setoption name MultiPV value ${search.options.multiPv}`,
     );
     this.port.postMessage(`position fen ${search.fen}`);
-    this.port.postMessage(`go depth ${search.options.depth}`);
+    const { depth, seconds } = search.options;
+    const limit = seconds ? ` movetime ${seconds * 1000}` : '';
+    this.port.postMessage(`go depth ${depth}${limit}`);
   }
 
   private receive(line: string, options: EngineOptions) {
