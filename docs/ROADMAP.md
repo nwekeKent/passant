@@ -67,10 +67,12 @@ Work through the phases **in order**. Each phase ends with something usable and 
 **Exit:** v1 is live, installable, and usable offline.
 
 ## v2 — in this order
+Done first, by request: **Lichess import** (G1) and **preparing for an opponent** (G4).
+
 1. **AI cleanup** (B8) — biggest win for PDFs.
 2. **Opening explorer** (A3) and cloud eval in E1.
 3. **Find the game** (B11) and **diagram check** (B9).
-4. **Game import** — Lichess (G1), Chess.com (G2).
+4. **Game import** — Chess.com (G2).
 5. **Background analysis** (G3) and **blunder cards** (S4).
 6. **Author vs engine** (B10), **play it out** (E2), **tablebase** (E3).
 7. **Tag/book drills** (S3), **search** (N3), **export to Lichess study** (L1).

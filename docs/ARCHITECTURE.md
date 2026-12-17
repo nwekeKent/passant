@@ -344,9 +344,9 @@ src/
 │   ├── analysis/                pages/ (game-list, game, paste-pgn), components/ (explorer…), api/
 │   ├── books/                   pages/ (shelf, book, reader, paste-moves), components/, api/, hooks/
 │   ├── notes/                   pages/notes-page.tsx, components/ (note-sheet, note-card), api/
-│   ├── games/                   v2: Lichess / Chess.com import, background analysis (api/, hooks/)
+│   ├── games/                   pages/ (import-games, prepare), components/ (import-form, players-section…), api/; later Chess.com, background analysis
 │   └── settings/                pages/settings-page.tsx, components/
-├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-online.ts
+├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-line.ts (a line kept in the URL), use-online.ts
 ├── lib/                         framework-free, unit-tested
 │   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
 │   ├── books/, epub/, pdf/      reading book files
@@ -354,6 +354,7 @@ src/
 │   ├── sample/                  the sample chapter and the EPUB made from it
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts
 │   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
+│   ├── games/                   import.ts (what to fetch, and how far the games reach), read.ts, repertoire.ts, games.worker.ts, client.ts
 │   ├── study/                   scheduler.ts (ts-fsrs)
 │   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts, archive.ts
 │   ├── services/
@@ -364,7 +365,7 @@ src/
 │   │   └── ai/                  provider.ts, anthropic.ts
 │   ├── query-client.ts
 │   └── utils.ts
-├── store/                       settings-store.ts (Zustand + persist)
+├── store/                       settings-store.ts (Zustand + persist), game-import-store.ts (the running import)
 ├── types/
 └── test/
 e2e/                             Playwright flows
@@ -388,8 +389,10 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/study/session` | Study session (queue for today) |
 | `/study/session?tag=…` / `?book=…` | Drill a subset (v2) |
 | `/study/puzzles?level=…&topic=…` | Puzzles, one after another. Without a topic: a mix |
-| `/analysis` | Game list |
+| `/analysis?player=…&from=pasted` | Game list |
 | `/analysis/new` | Paste a PGN |
+| `/analysis/import` | Import from Lichess, and the players imported |
+| `/analysis/prepare/$player?as=black&line=e4_c5&ply=2` | An opponent's games, position by position |
 | `/analysis/$gameId?ply=24` | Game on the board at a ply |
 | `/books` | Shelf |
 | `/books/$bookId` | Book overview: chapters, examples, progress |
@@ -414,7 +417,7 @@ Everything that refers to a position uses a **position key**: the FEN's first fo
 books:     '++id, title, updatedAt'
 chapters:  '++id, bookId, order'
 examples:  '++id, chapterId, bookId, order, page'
-games:     '++id, &[source+sourceId], source, playedAt, *positionKeys'
+games:     '++id, &[source+sourceId], source, playedAt, *positionKeys, *players'  // players since version 3
 notes:     '++id, positionKey, bookId, exampleId, gameId, *tags, updatedAt'
 cards:     '++id, kind, refId, due, positionKey'
 reviews:   '++id, cardId, reviewedAt'
@@ -458,7 +461,9 @@ type Game = {
   sourceId: string; pgn: string;  // as imported, never edited
   tree?: MoveTree;                                   // with the player's own variations (source: 'user')
   headers: Record<string, string>; playedAt?: number;
-  positionKeys: string[];                            // multi-entry index
+  positionKeys: string[];                            // one per move, from the start; multi-entry index
+  players?: string[];                                // imported: "lichess:name", lower case
+  speed?: Speed; moves?: string;                     // imported: moves in SAN
   analysis?: { ply: number; before: number; after: number;
                judgment: 'inaccuracy' | 'mistake' | 'blunder'; best: string }[];
 };
@@ -637,12 +642,14 @@ All optional. Each has a client in `lib/services/` that goes through `lib/servic
 | Lichess explorer (lichess db, player) | `explorer.lichess.ovh` | Opening stats; your own games | as above | 7 days |
 | Lichess cloud eval | `lichess.org/api/cloud-eval` | Instant evals for known positions | none | 7 days |
 | Lichess tablebase | `tablebase.lichess.ovh` | ≤7-piece verdicts | none | forever |
-| Lichess games | `lichess.org/api/games/user/{name}` | Import (NDJSON stream, `since=` for incremental sync) | optional OAuth | n/a |
-| Lichess OAuth | `lichess.org/oauth` | Log in (PKCE, no client secret) | — | — |
+| Lichess games | `lichess.org/api/games/user/{name}` | Import (NDJSON stream) | none | n/a |
+| Lichess OAuth | `lichess.org/oauth` | Log in (PKCE, no client secret); not built, only studies need it | — | — |
 | Lichess studies | `lichess.org/api/study/…/import-pgn` | Export a chapter to a study (v2) | OAuth | — |
 | Chess.com | `api.chess.com/pub/player/{u}/games/archives` | Import, month by month | none | per month |
 | Open Library | `openlibrary.org`, `covers.openlibrary.org` | Book metadata and covers by ISBN (covers fetched as Blobs, see §12) | none | forever |
 | LLM provider | e.g. `api.anthropic.com` | Paste cleanup (v2) | user's key | none |
+
+**Importing games.** A stream holds its host's place in the queue until it ends. Games are read in a worker and saved 25 at a time, in one transaction with how far the import reaches (`oldest` and `newest` on the player, one `settings` entry each, key `player:…`), so stopping at any moment leaves no gap. New games are fetched oldest first for the same reason, from a little before the newest: Lichess files a game under its start but sends it when it's over. Lichess answers 404 to clients it takes for crawlers, `curl` included, so try this endpoint from a browser.
 
 **Puzzles are built in**, not fetched from Lichess: see §11.
 

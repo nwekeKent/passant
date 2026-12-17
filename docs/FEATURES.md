@@ -17,7 +17,7 @@ Behaviour and "done" checks for every feature. Tags: **v1**, **v2**, **later**. 
 - [x] With no data, the empty state appears and each card leads to its flow.
 - [x] After reading to a move and closing the tab, Home reopens at exactly that move.
 - [x] The due count matches the Study queue.
-- [ ] "Connect your games" disappears once any account is connected.
+- [x] "Connect your games" disappears once your own account is connected.
 
 ---
 
@@ -252,7 +252,34 @@ Tabs: Masters, Lichess, My games. Moves with game counts, W/D/L bars (white, gre
 ## Your games (optional)
 
 ### G1 · Lichess import — v2
-OAuth with PKCE ("Connect Lichess"), or username only for public games. Streams NDJSON; stores `sourceId`; incremental sync uses `since` = latest `playedAt`. Shows progress and can be cancelled.
+**Behaviour**
+- `/analysis/import`: a Lichess username (or a link to a profile), yours or an opponent's. Games there are public, so there's no login.
+- Choose the latest 200, the latest 1,000 or all, and which speeds. Games are saved as they arrive, with progress and a Stop button, and the import goes on while other screens are open.
+- "Get new games" fetches what was played since. "Get 200 older" goes further back.
+- Every move is checked. Variants, games without moves and games that can't be read are left out, counted and reported.
+- The game list is newest first, 50 at a time, by player or pasted. Games open from your side of the board, or the player's.
+- Settings → Players removes a player, with or without their games. Notes always stay.
+
+**Acceptance**
+- [x] Stopping, or losing the connection, keeps what arrived, and the next import leaves no gap.
+- [x] Importing the same games again adds none twice. A game between two saved players is stored once and shown under both.
+- [x] Nothing is sent until a button is pressed, and then only the username and the choices.
+- [x] Without a connection, importing says it needs one. Games already here still work.
+- [x] Players and their games come through an export and import.
+- [x] With 5,000 games, the list opens in under half a second.
+
+### G4 · Prepare for an opponent — v2
+**Behaviour**
+- `/analysis/prepare/$player`: choose your colour, and the board starts at move 1 beside every move from their games with the other colour: how often it was played and how they did with it. Limit it to a speed, or the last 3, 6 or 12 months.
+- Pressing a move, or playing one on the board, goes down the line. Games that got there by another move order count too.
+- Below: the latest of their games with this position (opened at that move), and your notes on it, from books too. "Save position" and the engine work as elsewhere.
+- It shows what they do. It doesn't suggest a plan.
+
+**Acceptance**
+- [x] Results are always from the opponent's side, and counts come with the percentages.
+- [x] The line is in the URL: a reload keeps it and Back undoes a move.
+- [x] Works offline once the games are imported.
+- [x] With 5,000 games, it opens in under half a second.
 
 ### G2 · Chess.com import — v2
 Username only. Fetches the archive list, then each month in sequence (never in parallel). Incremental: only months after the latest imported month, plus re-fetch of the current month.
