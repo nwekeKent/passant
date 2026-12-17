@@ -28,6 +28,9 @@ const PAGE = 50;
 
 const actions = (
   <div className="flex flex-wrap gap-2">
+    <Link to="/analysis/explorer" className={buttonVariants()}>
+      Explore openings
+    </Link>
     <Link to="/analysis/new" className={buttonVariants()}>
       Paste a PGN
     </Link>

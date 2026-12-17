@@ -12,6 +12,7 @@ export { EnginePanel } from './engine-panel';
 export { EngineToggle } from './engine-toggle';
 export { EvalBar } from './eval-bar';
 export { MoveInput } from './move-input';
+export { ExplorerPanel, TopGames, type ExplorerSource } from './explorer-panel';
 export { MoveScores } from './move-scores';
 export { HiddenMove, MoveList } from './move-list';
 export { SolveBoard } from './solve-board';
