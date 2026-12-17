@@ -38,5 +38,5 @@ export async function dueCards(
     .where('reviewedAt')
     .between(startOfDay(now), endOfDay(now), true, true)
     .count();
-  return openingsInOrder(due.slice(0, Math.max(0, limit - done)));
+  return openingsInOrder(due).slice(0, Math.max(0, limit - done));
 }

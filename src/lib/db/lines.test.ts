@@ -161,6 +161,9 @@ it("asks a line's moves in order, so none gives away the next", async () => {
   await db.cards.update(e4.id, { due: 3 });
   const due = await dueCards(0, db, now);
   expect(due.map((card) => card.answer)).toEqual(['e4', 'Nf3', 'Bc4']);
+  // A daily limit leaves out the later moves.
+  const some = await dueCards(2, db, now);
+  expect(some.map((card) => card.answer)).toEqual(['e4', 'Nf3']);
 });
 
 describe('removing a line', () => {

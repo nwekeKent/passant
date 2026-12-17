@@ -73,6 +73,20 @@ export const openingCard = (key: string, db: PassantDB) =>
     .filter((card) => card.kind === 'opening')
     .first();
 
+/**
+ * Whether a position's card was stopped for good: lines go through it, not
+ * counting `added`, but it has none.
+ */
+export async function isStopped(
+  key: string,
+  db: PassantDB,
+  added?: number,
+): Promise<boolean> {
+  if (await openingCard(key, db)) return false;
+  const lines = await linesThrough(key, fromFen(`${key} 0 1`).turn, db);
+  return lines.some(({ id }) => id !== added);
+}
+
 /** Bring a card's answers into step with the lines. None left: it goes. */
 export async function refreshOpeningCard(
   key: string,
@@ -95,8 +109,8 @@ export async function refreshOpeningCard(
 /**
  * Learn lines from the starting position (S5). Each position where it's your
  * move becomes one card, shared by every line that goes through it, and due
- * from tomorrow. One that was stopped stays away. A line that's here already isn't added twice. Returns the
- * ids, in order.
+ * from tomorrow. One that was stopped stays away. A line that's here already
+ * isn't added twice. Returns the ids, in order.
  */
 export async function addLines(
   lines: NewLine[],
@@ -135,9 +149,7 @@ export async function addLines(
           await refreshOpeningCard(key, db);
           continue;
         }
-        // Another line has been here, so its card was stopped for good.
-        const through = await linesThrough(key, line.side, db);
-        if (through.some((other) => other.id !== id)) continue;
+        if (await isStopped(key, db, id)) continue;
         const fsrs = newCardState(now);
         const card: New<Card> = {
           kind: 'opening',

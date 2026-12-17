@@ -4,7 +4,12 @@ import {
   type ExportFile,
   type ExportTable,
 } from './export';
-import { lineIdentity, openingCard, refreshOpeningCard } from './lines';
+import {
+  lineIdentity,
+  isStopped,
+  openingCard,
+  refreshOpeningCard,
+} from './lines';
 import { SCHEMA_VERSION } from './migrations';
 import type { PassantDB } from './schema';
 
@@ -159,6 +164,13 @@ export async function importData(
       added.notes++;
     }
 
+    // Before the new lines go in, which would look like it too.
+    const stopped = new Set<string>();
+    for (const { kind, positionKey } of tables.cards) {
+      if (kind === 'opening' && (await isStopped(positionKey, db))) {
+        stopped.add(positionKey);
+      }
+    }
     const known = new Set((await db.lines.toArray()).map(lineIdentity));
     for (const { id: _id, ...line } of tables.lines) {
       if (known.has(lineIdentity(line))) continue;
@@ -168,10 +180,12 @@ export async function importData(
     }
 
     for (const { id, ...card } of tables.cards) {
-      // One per position. The one that's here keeps its own history.
+      // One per position. The one that's here keeps its own history, and one
+      // that was stopped here stays away.
       if (
         card.kind === 'opening' &&
-        (await openingCard(card.positionKey, db))
+        (stopped.has(card.positionKey) ||
+          (await openingCard(card.positionKey, db)))
       ) {
         continue;
       }

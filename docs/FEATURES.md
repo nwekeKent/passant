@@ -235,7 +235,7 @@ After a retry (G3), tick the mistakes to keep. Each becomes a `blunder` card: th
 **Acceptance**
 - [x] Every line, named or in a guide, is legal.
 - [x] A card shows the moves so far. The line's name, which may give the move away, and what's said about it appear only after the answer.
-- [x] Adding a line twice changes nothing. A card that was stopped doesn't come back when another line is added or removed.
+- [x] Adding a line twice changes nothing. A card that was stopped doesn't come back when another line is added, removed or imported.
 - [x] Works offline, and lines come through an export and import without duplicates.
 
 Later: showing where your own games left a line you're learning.

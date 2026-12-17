@@ -10,6 +10,7 @@ import {
   summarizeExport,
   validateExportFile,
 } from './import';
+import { removeCard } from './cards';
 import { addLines } from './lines';
 import { SCHEMA_VERSION } from './migrations';
 import { PassantDB } from './schema';
@@ -240,6 +241,23 @@ describe('lines', () => {
       ['e4', undefined],
       ['Nf3', ['Nc3']],
     ]);
+  });
+
+  it("don't bring back a card that was stopped here", async () => {
+    const here = freshDb();
+    const there = freshDb();
+    const side = 'white' as const;
+    await addLines([{ name: 'Open', side, moves: ['e4', 'e5'] }], here, 1);
+    await removeCard((await here.cards.toArray())[0].id, here);
+    await addLines(
+      [{ name: 'Sicilian', side, moves: ['e4', 'c5', 'Nf3'] }],
+      there,
+      1,
+    );
+    const added = await importData(here, await exportData(there));
+    expect(added).toMatchObject({ lines: 1, cards: 1 });
+    const cards = await here.cards.toArray();
+    expect(cards.map(({ answer }) => answer)).toEqual(['Nf3']);
   });
 
   it('leaves nothing of a card whose line is gone', async () => {

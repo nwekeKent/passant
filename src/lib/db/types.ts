@@ -4,6 +4,7 @@
  */
 
 import type { MoveTree } from '@/lib/chess/move-tree';
+import type { Side } from '@/lib/chess/position';
 import type { Score } from '@/lib/engine/score';
 import type { Puzzle } from '@/lib/puzzles';
 
@@ -171,7 +172,7 @@ export type Line = {
   id: number;
   name: string;
   /** The side you play. */
-  side: 'white' | 'black';
+  side: Side;
   /** SAN, both sides' moves. */
   moves: string[];
   /** The position before each move. */
