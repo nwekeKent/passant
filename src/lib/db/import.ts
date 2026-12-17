@@ -187,17 +187,18 @@ export async function importData(
       added.cards++;
     }
 
-    // Lines from both sides may play different moves from one position.
-    const openings = await db.cards.where({ kind: 'opening' }).toArray();
-    for (const { positionKey } of openings) {
-      await refreshOpeningCard(positionKey, db);
-    }
-
     for (const { id: _id, ...review } of tables.reviews) {
       const cardId = remap(cardIds, review.cardId);
       if (cardId === undefined) continue;
       await db.reviews.add({ ...review, cardId });
       added.reviews++;
+    }
+
+    // Lines from both sides may play different moves from one position. After
+    // the reviews, so that those of a card without a line go with it.
+    const openings = await db.cards.where({ kind: 'opening' }).toArray();
+    for (const { positionKey } of openings) {
+      await refreshOpeningCard(positionKey, db);
     }
 
     for (const { id: _id, ...attempt } of tables.puzzleAttempts) {

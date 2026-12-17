@@ -4,6 +4,7 @@ import type { Puzzle } from '@/lib/puzzles';
 import { startOfTomorrow } from '@/lib/study/day';
 import { newCardState, review, type Grade } from '@/lib/study/scheduler';
 
+import { openingCard, refreshOpeningCard } from './lines';
 import { db as defaultDb, type PassantDB } from './schema';
 import type { Card, New, Note, Review } from './types';
 
@@ -93,14 +94,21 @@ export async function removeCard(
   });
 }
 
-/** Put a card back as it was, history and due date included. */
+/**
+ * Put a card back as it was, history and due date included. An opening card
+ * follows its lines, which may have changed since.
+ */
 export async function restoreCard(
   { card, reviews }: RemovedCard,
   db: PassantDB = defaultDb,
 ): Promise<void> {
-  await db.transaction('rw', [db.cards, db.reviews], async () => {
+  await db.transaction('rw', [db.lines, db.cards, db.reviews], async () => {
+    const opening = card.kind === 'opening';
+    const twin = opening && (await openingCard(card.positionKey, db));
+    if (twin) await deleteCard(twin.id, db);
     await db.cards.put(card);
     await db.reviews.bulkPut(reviews);
+    if (opening) await refreshOpeningCard(card.positionKey, db);
   });
 }
 

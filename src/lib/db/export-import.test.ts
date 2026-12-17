@@ -241,6 +241,19 @@ describe('lines', () => {
       ['Nf3', ['Nc3']],
     ]);
   });
+
+  it('leaves nothing of a card whose line is gone', async () => {
+    const here = freshDb();
+    const there = freshDb();
+    const moves = ['e4'];
+    await addLines([{ name: 'Open', side: 'white', moves }], there, 1);
+    const [card] = await there.cards.toArray();
+    await there.reviews.add({ cardId: card.id, grade: 3, reviewedAt: 1 });
+    await there.lines.clear();
+    await importData(here, await exportData(there));
+    expect(await here.cards.count()).toBe(0);
+    expect(await here.reviews.count()).toBe(0);
+  });
 });
 
 describe('validation', () => {

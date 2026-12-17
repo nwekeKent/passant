@@ -74,6 +74,7 @@ export {
   lineIdentity,
   lineSteps,
   linesOfCard,
+  placeInLine,
   removeLine,
   type NewLine,
 } from './lines';
