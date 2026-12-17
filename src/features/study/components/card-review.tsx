@@ -16,6 +16,7 @@ import { useSettingsStore } from '@/store/settings-store';
 import { useCardGame, useGradeCard } from '../api';
 import { GradeButtons } from './grade-buttons';
 import { PuzzleFacts } from './puzzle-facts';
+import { StopPractising } from './stop-practising';
 
 /** One card: answer first, then the explanation and a grade (S1). */
 export function CardReview({
@@ -150,7 +151,10 @@ export function CardReview({
             </CardBody>
           </Panel>
           <div>
-            <h2 className="mb-2 font-semibold">How well did you know it?</h2>
+            <h2 className="font-semibold">How well did you know it?</h2>
+            <p className="mb-2 text-meta text-dim">
+              This decides when you see it again.
+            </p>
             <GradeButtons
               intervals={intervals}
               // Stays off until the next card replaces this one.
@@ -164,6 +168,12 @@ export function CardReview({
                 )
               }
             />
+            <div className="mt-2 flex justify-end">
+              <StopPractising
+                cardId={card.id}
+                disabled={grade.isPending || grade.isSuccess}
+              />
+            </div>
           </div>
         </>
       )}

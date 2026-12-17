@@ -177,11 +177,13 @@ Search box over note titles, bodies, tags, book titles; a FEN or position key ty
 - `find-move`: the user plays a move. Correct: ✓ and the explanation (note body, book source). Wrong: the move is marked `sq-mistake`, the correct move is shown, then the explanation.
 - `recall-note`: the position and the note's title; "Show note" reveals the body.
 - After the answer: GradeButtons (Again / Hard / Good / Easy, keys 1–4) with next intervals.
+- "Stop practising this", under the grades, takes the card out of Study for good, whatever it came from, with a few seconds to undo it. The note, game or puzzle history stays; a puzzle missed again makes a new card.
 - Progress at the top ("6 / 14"); "End session" any time.
 
 **Acceptance**
 - [x] The answer and explanation are not visible before the user answers or reveals.
 - [x] Grading updates the card with ts-fsrs and the next due date matches the button's interval.
+- [x] A card can be removed from the session, and undoing it brings back its history and due date.
 - [x] Sessions work offline.
 - [x] A card can be opened at its source from the explanation panel.
 

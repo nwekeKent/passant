@@ -12,6 +12,8 @@ import {
   deleteNoteCard,
   gradeCard,
   noteCard,
+  removeCard,
+  restoreCard,
   savePuzzleAttempt,
 } from './cards';
 import { dueCards } from './due';
@@ -28,6 +30,40 @@ const puzzle: Puzzle = {
   rating: 1760,
   topics: ['mateIn2'],
 };
+
+describe('removing a card', () => {
+  it('takes its reviews too, and can be undone', async () => {
+    const db = freshDb();
+    await savePuzzleAttempt(puzzle, false, db, now);
+    await addNoteCard({ id: 1, fen: START_FEN }, 'e4', db, now);
+    const [card, other] = await db.cards.toArray();
+    await gradeCard(card.id, 3, db, tomorrow);
+    await gradeCard(other.id, 3, db, tomorrow);
+    const before = await db.cards.get(card.id);
+
+    const removed = (await removeCard(card.id, db))!;
+    expect(await db.cards.toArray()).toHaveLength(1);
+    expect((await db.reviews.toArray()).map((r) => r.cardId)).toEqual([
+      other.id,
+    ]);
+    // What was solved and missed isn't forgotten.
+    expect(await db.puzzleAttempts.count()).toBe(1);
+    expect(await removeCard(card.id, db)).toBeUndefined();
+
+    await restoreCard(removed, db);
+    expect(await db.cards.get(card.id)).toEqual(before);
+    expect(await db.reviews.count()).toBe(2);
+  });
+
+  it('lets a puzzle come back if it is missed again', async () => {
+    const db = freshDb();
+    await savePuzzleAttempt(puzzle, false, db, now);
+    const [card] = await db.cards.toArray();
+    await removeCard(card.id, db);
+    await savePuzzleAttempt(puzzle, false, db, tomorrow);
+    expect(await db.cards.count()).toBe(1);
+  });
+});
 
 describe('cards from notes', () => {
   const note = { id: 1, fen: START_FEN };

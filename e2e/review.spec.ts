@@ -119,6 +119,17 @@ test('review a game, retry the mistake and practise it', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Scholar – Pupil' }),
   ).toBeVisible();
+
+  // Enough of this one. Then not, then enough after all.
+  await page.getByRole('button', { name: 'Stop practising this' }).click();
+  await expect(page.getByText('Done for today')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('A mistake from a game')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'Stop practising this' }).click();
+  await expect(page.getByText('Done for today')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Nothing due today')).toBeVisible();
 });
 
 test('a review goes on after a stop and works offline', async ({
