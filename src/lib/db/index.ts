@@ -69,5 +69,13 @@ export {
   SPEEDS,
 } from './players';
 export { clearData } from './clear';
+export {
+  addLines,
+  lineIdentity,
+  lineSteps,
+  linesOfCard,
+  removeLine,
+  type NewLine,
+} from './lines';
 export { dueCards } from './due';
 export type * from './types';

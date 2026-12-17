@@ -4,6 +4,7 @@ import {
   type ExportFile,
   type ExportTable,
 } from './export';
+import { lineIdentity, openingCard, refreshOpeningCard } from './lines';
 import { SCHEMA_VERSION } from './migrations';
 import type { PassantDB } from './schema';
 
@@ -39,6 +40,7 @@ export function validateExportFile(data: unknown): ExportFile {
   }
   // Tables added since the file was written are empty in it.
   if (file.schemaVersion < 2) tables.puzzleAttempts ??= [];
+  if (file.schemaVersion < 4) tables.lines ??= [];
   for (const name of EXPORT_TABLES) {
     if (!Array.isArray(tables[name])) {
       throw new ImportError(`This export is missing its ${name}.`);
@@ -157,9 +159,24 @@ export async function importData(
       added.notes++;
     }
 
+    const known = new Set((await db.lines.toArray()).map(lineIdentity));
+    for (const { id: _id, ...line } of tables.lines) {
+      if (known.has(lineIdentity(line))) continue;
+      known.add(lineIdentity(line));
+      await db.lines.add(line);
+      added.lines++;
+    }
+
     for (const { id, ...card } of tables.cards) {
+      // One per position. The one that's here keeps its own history.
+      if (
+        card.kind === 'opening' &&
+        (await openingCard(card.positionKey, db))
+      ) {
+        continue;
+      }
       const refId =
-        card.kind === 'puzzle'
+        card.kind === 'puzzle' || card.kind === 'opening'
           ? card.refId
           : card.kind === 'blunder'
             ? // Its game may have been removed. The card works without it.
@@ -168,6 +185,12 @@ export async function importData(
       if (refId === undefined) continue;
       cardIds.set(id, await db.cards.add({ ...card, refId }));
       added.cards++;
+    }
+
+    // Lines from both sides may play different moves from one position.
+    const openings = await db.cards.where({ kind: 'opening' }).toArray();
+    for (const { positionKey } of openings) {
+      await refreshOpeningCard(positionKey, db);
     }
 
     for (const { id: _id, ...review } of tables.reviews) {
