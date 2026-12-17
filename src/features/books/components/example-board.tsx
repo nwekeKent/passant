@@ -7,6 +7,7 @@ import { BoardWorkspace, EngineToggle, GuessPrompt } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { buttonVariants } from '@/components/ui/button';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
+import { PractiseLine } from '@/features/study';
 import { useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode, nextGivenMove } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
@@ -130,7 +131,10 @@ export function ExampleBoard({
         meta={example.page ? `page ${example.page}` : undefined}
       >
         {!guess.asking && (
-          <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+          <>
+            <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+            <PractiseLine {...moves} />
+          </>
         )}
       </BoardWorkspace>
     </>

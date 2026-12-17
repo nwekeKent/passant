@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { BoardWorkspace, EngineToggle } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
+import { PractiseLine } from '@/features/study';
 import { useLine, type LineSearch } from '@/hooks';
 import { getNode } from '@/lib/chess/move-tree';
 
@@ -54,6 +55,7 @@ export function ExplorerPage({ search }: { search: LineSearch }) {
         before={<Explorer {...line} />}
       >
         <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+        <PractiseLine {...line} />
       </BoardWorkspace>
     </>
   );

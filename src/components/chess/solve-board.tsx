@@ -18,6 +18,8 @@ type SolveBoardProps = {
   mistake?: string;
   /** After a wrong move: try again, or have the answer shown. */
   retry?: boolean;
+  /** What to do, when it isn't to find the best move. */
+  ask?: string;
   /** It replaces what had the focus, so start from here, not the page's top. */
   takeFocus?: boolean;
   onEnd: (solve: Solve) => void;
@@ -34,6 +36,7 @@ export function SolveBoard({
   before,
   mistake,
   retry = true,
+  ask,
   takeFocus = false,
   onEnd,
   children,
@@ -96,7 +99,7 @@ export function SolveBoard({
           className="flex min-w-0 flex-col gap-3 outline-none"
         >
           <p role="status" className="min-h-6 text-title font-semibold">
-            <Message solve={solve} side={side} retry={retry} />
+            <Message solve={solve} side={side} retry={retry} ask={ask} />
           </p>
           {next !== 'nobody' && (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -123,10 +126,12 @@ function Message({
   solve: { wrong, next, shown, missed, played, problem },
   side,
   retry,
+  ask,
 }: {
   solve: Solve;
   side: 'white' | 'black';
   retry: boolean;
+  ask?: string;
 }) {
   if (wrong) {
     return (
@@ -147,6 +152,6 @@ function Message({
   if (next === 'opponent') return played.length === 0 ? 'Watch the move…' : '✓';
   const first = played.length === (problem.opponentStarts ? 1 : 0);
   return first
-    ? `Find the best move for ${side === 'white' ? 'White' : 'Black'}.`
+    ? (ask ?? `Find the best move for ${side === 'white' ? 'White' : 'Black'}.`)
     : '✓ Right. What next?';
 }

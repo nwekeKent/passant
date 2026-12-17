@@ -73,7 +73,8 @@ Full behaviour and acceptance criteria are in `FEATURES.md`. Tags: **v1** first 
 - **v1** Puzzles by level and topic, built in and offline; the ones you miss join the queue
 - **v2** Drill everything with one tag or one book
 - **v2** Blunders from your own games join the queue
-- **later** Learn openings and concepts: explore an opening's moves and ideas, then practise them on the same schedule. Study grows beyond puzzles and saved positions
+- **v2** Learn openings: short guides to popular ones, every named line, or a line of your own, practised on the same schedule
+- **later** Learn concepts the same way
 - **later** Puzzles matched to a chapter; repertoire drills
 
 ### Analysis

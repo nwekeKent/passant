@@ -9,6 +9,7 @@ import {
 } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
+import { PractiseLine } from '@/features/study';
 import { useMediaQuery, useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode, nextGivenMove } from '@/lib/chess/move-tree';
 import type { Book, Example } from '@/lib/db';
@@ -132,7 +133,10 @@ function LoadedExample({
         before={!wide && heading}
       >
         {!guess.asking && (
-          <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+          <>
+            <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+            <PractiseLine {...moves} />
+          </>
         )}
       </BoardWorkspace>
     </>

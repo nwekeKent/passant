@@ -18,7 +18,7 @@ export function DueToday() {
         </h2>
         <p className="mt-0.5 text-dim">
           {due.length === 0
-            ? 'Positions you save and puzzles you miss come back here.'
+            ? 'Positions you save, openings you learn and puzzles you miss come back here.'
             : describeDue(due)}
         </p>
       </div>

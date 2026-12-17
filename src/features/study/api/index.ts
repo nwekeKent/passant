@@ -4,6 +4,16 @@ export {
   useDueCards,
   useStudyDueCount,
 } from './use-due-cards';
+export {
+  useAddLines,
+  useCardLines,
+  useGuides,
+  useLine,
+  useLines,
+  useNamedLines,
+  useNameOfLine,
+  useRemoveLine,
+} from './use-lines';
 export { useGradeCard } from './use-grade-card';
 export { useRemoveCard } from './use-remove-card';
 export {

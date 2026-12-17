@@ -222,6 +222,24 @@ A missed puzzle joins the Study queue the next day and is then scheduled like an
 ### S4 · Your own mistakes — v1
 After a retry (G3), tick the mistakes to keep. Each becomes a `blunder` card: the position before the move, find a better one. Moves about as good as the best count too. The card names the game it came from, and stays if the game is removed. Later: "seen 3×" when a position recurs across games.
 
+### S5 · Learning openings — v2
+**Behaviour**
+- "Openings" on the Study page: the lines you're learning, and the way to choose more. `/study/openings`: 12 popular openings with a short guide each, then a search over every named one (Lichess's CC0 list).
+- `/study/openings/$opening`: each side's plan and what to watch for (popular ones), your side, and the lines to tick. Named lines without a move for your side aren't shown.
+- "Practise this line" in the explorer, on a game, and on a book example from the normal starting position: the moves up to the one on the board. Not there while guess the move is asking.
+- `/study/lines/$lineId`: go through the line, with a word on the moves that matter, then play it from memory. The other side answers by itself, and a wrong move can be tried again.
+- Each position where it's your move becomes one `opening` card, due from tomorrow. Lines that share a position share its card. If they go on differently, each of their moves counts.
+- "Stop learning this line" takes the cards no other line uses. The rest keep their history.
+- The guides are original text, written for the app.
+
+**Acceptance**
+- [x] Every line, named or in a guide, is legal.
+- [x] A card shows the moves so far. The line's name, which may give the move away, and what's said about it appear only after the answer.
+- [x] Adding a line twice changes nothing. A card that was stopped doesn't come back when another line is removed.
+- [x] Works offline, and lines come through an export and import without duplicates.
+
+Later: showing where your own games left a line you're learning.
+
 ---
 
 ## Analysis
@@ -399,7 +417,7 @@ With Lichess connected, export a book chapter (its examples as study chapters, w
 - Diagram photo → position.
 - Outdated-theory flags (book move vs current master statistics).
 - Puzzles matched to the chapter just read.
-- Learn openings and concepts in Study: explore an opening's main lines and the ideas behind them, then practise them as cards. Builds on the opening explorer (A3) and the solving board (P2).
+- Learn concepts in Study, such as pawn structures and typical plans, the way openings are learned now (S5).
 - Repertoire builder and drills.
 - Plain-language explanations of mistakes, written from engine lines.
 - Stats: accuracy by phase, results by opening.
