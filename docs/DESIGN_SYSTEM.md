@@ -48,6 +48,9 @@ Light (cream) is the default. Dark keeps the same warmth. Contrast figures are a
 | `on-accent` | `#FFFDF8` | `#1A140E` | 5.9 / 7.8 on accent | Text on accent fills |
 | `ok` | `#38704A` | `#86BE8F` | 5.2 / 8.5 | Legal ✓, finished, "matches the board" |
 | `error` | `#A8413A` | `#E8877B` | 5.4 / 7.1 | Unreadable move, blunder, "Again" |
+| `inaccuracy` | `#75661A` | `#F0DC82` | AA in both | A reviewed move in text: inaccuracy |
+| `mistake` | `#8A5200` | `#F7B91C` | AA in both | The same: mistake |
+| `blunder` | `#B8261B` | `#FF7566` | AA in both | The same: blunder |
 | `info` | `#3A6687` | `#8DB4D3` | 5.4 / 8.4 | Variations, AI suggestions, engine-disagrees flags |
 
 Soft fills are the status colour at low opacity over the ground: `accent-soft` = `selection`; `ok-soft`, `error-soft`, `info-soft` = 10% of the colour, with a border of the same colour at 30%.
@@ -62,6 +65,10 @@ Soft fills are the status colour at low opacity over the ground: `accent-soft` =
 | `sq-last-move` | accent @ 34% | accent @ 40% | Last move from/to squares |
 | `sq-mistake` | error @ 34% | error @ 40% | The move you got wrong in Study |
 | `sq-hint` | info @ 42% | info @ 45% | Suggested move preview (paste, AI) |
+| `engine-arrow` | `#28567C` | `#28567C` | The engine's arrows, numbered in `on-engine-arrow` |
+| `mark-inaccuracy` | `#F7E08C` | same | Sign for ?!, with `on-mark` (`#2A2620`) |
+| `mark-mistake` | `#F5B301` | same | Sign for ?, with `on-mark` |
+| `mark-blunder` | `#DC2F22` | same | Sign for ??, with white; the red arrow in a retry |
 | `eval-white` | `#FFFFFF` | `#EDE6DA` | White's share of the eval bar |
 | `eval-black` | `#3B352D` | `#0B0A08` | Black's share (dark mode adds a `line-strong` border) |
 
@@ -242,8 +249,7 @@ Rules: moves are always mono, even inside serif book text. Use tabular figures f
 
 ### 5.2 Board screens
 
-- Board column takes the space; side panel is 360–430 px.
-- Board max size 528 px in Analysis, 500 px in Study, ~420 px in the reader.
+- From 1024 px, `BoardLayout`: the board is as big as the window's height allows, and the panel beside it (340–560 px) is as tall and scrolls by itself. The page doesn't scroll. Same size in Analysis, Prepare and Study, so it doesn't jump. ~420 px in the reader.
 - Below the board: navigation controls, then context (guess prompt, variation path).
 
 ### 5.3 Below 900px
@@ -281,7 +287,7 @@ A move rendered in book text or a move list. Mono, 600 weight, 1px/4px padding, 
 
 | State | Style | Meaning |
 |---|---|---|
-| `current` | `bg-primary text-primary-foreground` | The position on the board |
+| `current` | `bg-primary/12 text-foreground`, 2px `primary` ring. A review's colour still shows | The position on the board |
 | `played` | `text-dim` | Moves before the current one |
 | `ahead` | `text-muted`, text after it at reduced emphasis | Not reached yet |
 | `hidden` | `bg-raised text-faint`, shows `6…?` | Guess-the-move is on and this is the next move |
@@ -293,16 +299,22 @@ A move rendered in book text or a move list. Mono, 600 weight, 1px/4px padding, 
 Hover on any non-current token: `bg-selection`.
 
 ### Board
-Wrapper around chessground. Props: `fen`, `orientation`, `lastMove`, `shapes`, `movable`, `onMove`, `highlight` (`mistake | hint`). Coordinates in `faint`, 9.5px mono. `--shadow-board`, 4px radius. Used everywhere a board appears; never draw boards by hand.
+Wrapper around chessground. Props: `fen`, `orientation`, `lastMove`, `shapes`, `movable`, `onMove`, `highlight` (`mistake | hint`), `badge` (a review's label for the last move). Coordinates in `faint`, 9.5px mono. `--shadow-board`, 4px radius. Used everywhere a board appears; never draw boards by hand.
 
 ### MiniBoard
 Static, non-interactive board for cards and inline diagrams (96–200 px). Rendered from FEN by the same renderer at small size, `aria-label` describing the position ("Diagram 34, after 6.Be3").
 
 ### EvalBar
-Vertical (desktop, 9 px wide) or horizontal (phone, 7 px high). `eval-black` track, `eval-white` fill from White's side. `role="img"` with an `aria-label` like "Engine evaluation: +0.34, slight advantage for White". Hidden unless the engine is on.
+Vertical (desktop, 28 px wide, with the score written in it and a mark at the middle) or horizontal (phone, 12 px high). `eval-black` track, `eval-white` fill from White's side. `role="img"` with an `aria-label` like "Engine evaluation: +0.34, slight advantage for White". Hidden unless the engine is on.
 
 ### MoveList
-Numbered moves in mono, wrapping, current move uses MoveToken `current`. Variations in an indented `info` block. Scrolls within its panel; the current move is kept in view.
+One row per move in mono: number, White, Black, in straight columns. The current move uses MoveToken `current`. Comments and variations have full-width rows under the move they belong to. Scrolls within its panel; the current move is kept in view. After a review, `?!`, `?` and `??` follow the move as small signs in the `mark-*` colours, and the move takes the matching text colour; each is read out as a word.
+
+### MoveBadge
+What a review thought of a move, as a round sign: book, star (best), thumb (excellent), tick (good), `?!`, `?`, `??`, in `dim`, `ok` and the `mark-*` colours. On the board it sits on the top right corner of the square just moved to, after the piece arrives. Always with the word nearby.
+
+### EvalGraph, MoveVerdict, ReviewSummary (a reviewed game)
+EvalGraph: who was better over the game, as a slider, so it works by keyboard. MoveVerdict: the label of the move on the board, with the engine's choice when there was a better one. ReviewSummary: accuracy and the count of each label, per side. Say "engine's choice", never that a player was wrong.
 
 ### VariationPath
 Breadcrumb under the board: "**Main line** · move 6 · page 87", or "Main line › 6…e6 (variation)" with a "Back to main line" secondary button.
@@ -351,7 +363,7 @@ Minimal. 120 ms ease-out for panel and toast entry. Board piece movement uses ch
 |---|---|---|
 | Home | `Home.dc.html` | Continue-reading card shows a MiniBoard of the exact stopped position. Empty state (no books yet) shows the three start options from `Welcome.dc.html`. "Connect your games" is a dashed optional card and disappears once connected. |
 | Study | `Review.dc.html` | One card at a time. The board shows the position before the move; you play. Wrong answer marks your move with `sq-mistake`. The explanation panel appears only after you answer. |
-| Analysis | `Main.dc.html` | Board, eval bar (hidden by default), explorer below the board (v2), moves and notes on the right. |
+| Analysis | `Main.dc.html` | Board, eval bar (hidden by default), review panel above the moves once reviewed, explorer below the board (v2), moves and notes on the right. |
 | Analysis list | `Library.dc.html` | Filters: All, each imported player, Pasted. Background analysis bar only when games are connected (v2). |
 | Prepare | none | As Analysis, with MoveScores above the moves: move, games, and a won/drew/lost bar in `ok`, `line-soft` and `error` tints with the percentages written in. |
 | Books shelf | `Shelf.dc.html` | Continue-reading hero, import progress per chapter, shelf grid, drop zone. |
@@ -364,7 +376,7 @@ Minimal. 120 ms ease-out for panel and toast entry. Board piece movement uses ch
 ## 10. Accessibility checklist
 
 - Every move is a focusable `<button>`; arrow keys step through moves (← → for move, ↑ ↓ to enter/leave variations, Home/End for start/end).
-- Board moves are possible by keyboard (chessground keyboard input or a move text field).
+- Board moves are possible by keyboard (a move text field, out of sight until it's reached with Tab).
 - Focus is visible: 2px `primary` outline at 2px offset on `:focus-visible`.
 - Board position changes are announced in an `aria-live` region ("6.Be3. Bishop to e3.").
 - Icon-only buttons and rail items have `aria-label`s; MiniBoards and the eval bar have descriptive labels.

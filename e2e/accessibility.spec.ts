@@ -116,7 +116,11 @@ test('a game can be read and a position saved with the keyboard alone', async ({
   await expect(sheet).toBeHidden();
   await expect(page.locator(':focus')).toHaveText('Save position');
 
+  // Out of sight for everyone else.
+  const typed = page.getByLabel('Type a move');
+  expect((await typed.locator('..').boundingBox())!.width).toBeLessThan(2);
   await tabTo('Type a move');
+  expect((await typed.boundingBox())!.width).toBeGreaterThan(50);
   await keyboard.type('e4');
   await keyboard.press('Enter');
   await shown(/After 1\.e4/);

@@ -217,8 +217,8 @@ A missed puzzle joins the Study queue the next day and is then scheduled like an
 ### S3 · Drills by tag or book — v2
 `/study?tag=…` or `?book=…` runs a session over those cards regardless of due date, without changing their schedule unless the user opts in.
 
-### S4 · Your own blunders — v2
-Each blunder found by G3 becomes a `blunder` card: position before your move, find a better one. "Seen 3×" when the same position key recurs across games.
+### S4 · Your own mistakes — v1
+After a retry (G3), tick the mistakes to keep. Each becomes a `blunder` card: the position before the move, find a better one. Moves about as good as the best count too. The card names the game it came from, and stays if the game is removed. Later: "seen 3×" when a position recurs across games.
 
 ---
 
@@ -236,7 +236,8 @@ Each blunder found by G3 becomes a `blunder` card: position before your move, fi
 
 ### A2 · Game on the board — v1
 **Behaviour**
-- Board, eval bar (hidden until the engine is on), move list with variations, notes for the current position, and the explorer strip (v2).
+- The board fills the height of the window; the panel beside it is as tall and scrolls on its own, so the page doesn't.
+- Eval bar (hidden until the engine is on), move list with variations, notes for the current position, and the explorer strip (v2).
 - The user can add variations; the original game's moves are kept as the main line.
 - "Open in Lichess" opens the game in Lichess's analysis board (via the import URL or the game's Lichess id).
 
@@ -284,8 +285,32 @@ Tabs: Masters, Lichess, My games. Moves with game counts, W/D/L bars (white, gre
 ### G2 · Chess.com import — v2
 Username only. Fetches the archive list, then each month in sequence (never in parallel). Incremental: only months after the latest imported month, plus re-fetch of the current month.
 
-### G3 · Background game analysis — v2
-Queue in a worker: for each game, use Lichess's own evals if present, otherwise Stockfish at depth 16. Marks inaccuracies / mistakes / blunders by eval loss (thresholds 0.5 / 1.0 / 2.0 pawns, capped for decided positions). Pausable; resumes after a reload.
+### G3 · Game review — v1
+**Behaviour**
+- "Review game" on any game. A game from Lichess that has been analysed there uses that analysis, asked for when it isn't saved yet, so nothing runs here. Otherwise the engine goes through the moves on one core, with progress and Stop. It carries on while other screens are used and waits while the on-screen engine is thinking.
+- Shows accuracy for each side, a graph, the opening's name, and how many moves of each kind. Every move gets a label by the share of winning chances it gave away:
+
+| Label | Chances lost | Mark |
+|---|---|---|
+| Book | a known opening position | |
+| Best | the engine's first choice | |
+| Excellent | under 2% | |
+| Good | 2–5% | |
+| Inaccuracy | 5–10% | ?! |
+| Mistake | 10–15% | ? |
+| Blunder | 15% or more | ?? |
+
+- The current move's label is a sign on the board, by the piece that moved, as well as a word in the panel.
+- Those are Lichess's own limits. Lichess doesn't say which good moves were best, so its reviews call them "Best or excellent".
+- "Retry mistakes" goes back to before each mistake and blunder. The other side's last move is marked on the board, and a red arrow shows the move that went wrong. The answer isn't shown until it's found or asked for; any move about as good counts. Afterwards you choose which to keep (S4).
+
+**Acceptance**
+- [x] A review can be stopped, survives a reload, and goes on from there.
+- [x] Works offline with local Stockfish.
+- [x] The better move is nowhere on the page during a retry.
+- [x] Reviewing a game analysed on Lichess doesn't start the engine.
+
+Later: reviewing many games at once, and mistakes that keep coming back.
 
 ---
 
@@ -294,7 +319,9 @@ Queue in a worker: for each game, use Lichess's own evals if present, otherwise 
 ### E1 · Engine on demand — v1
 **Behaviour**
 - "Show engine" on any board screen. Off by default everywhere. While guess-the-move is on, the engine stays off until the guess is made.
-- Shows eval, depth, and top 2 lines in mono; lines are clickable to preview.
+- Shows eval, depth, and top 3 lines in mono (1 to 5); lines are clickable to preview.
+- Draws the best moves on the board as numbered arrows: 3 by default, 0 to 5 in the engine panel or Settings.
+- Stops at depth 22 or after 8 seconds, whichever comes first, on 2 threads. All of it can be changed in Settings.
 - Uses cloud eval when available, otherwise local Stockfish.
 
 **Acceptance**
