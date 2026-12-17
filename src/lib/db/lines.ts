@@ -30,18 +30,40 @@ export function lineSteps({ side, moves }: Pick<Line, 'side' | 'moves'>) {
 export const lineIdentity = ({ side, moves }: Pick<Line, 'side' | 'moves'>) =>
   `${side} ${moves.join(' ')}`;
 
-/** Every move your lines play from a position, oldest line first. */
-async function answersAt(key: string, db: PassantDB): Promise<string[]> {
-  const side = fromFen(`${key} 0 1`).turn;
-  const lines = await db.lines
+/** The lines that go through a position on one side, oldest first. */
+const linesThrough = (key: string, side: Line['side'], db: PassantDB) =>
+  db.lines
     .where('positionKeys')
     .equals(key)
     .filter((line) => line.side === side)
     .sortBy('id');
-  const answers = lines.flatMap((line) => {
-    const san = line.moves[line.positionKeys.indexOf(key)];
-    return san ? [san] : [];
-  });
+
+/** Every place a line reaches a position with a move to follow. */
+const placesInLine = (
+  { positionKeys }: Pick<Line, 'positionKeys'>,
+  key: string,
+) => positionKeys.flatMap((found, i) => (found === key ? [i] : []));
+
+/**
+ * Where a line reaches a position, as a place in its moves: the one where it
+ * plays `san`, or else the first. Lines get to one by different moves, and
+ * may come back to it. -1 if it never does.
+ */
+export function placeInLine(
+  line: Pick<Line, 'positionKeys' | 'moves'>,
+  key: string,
+  san?: string,
+): number {
+  const places = placesInLine(line, key);
+  return places.find((i) => line.moves[i] === san) ?? places[0] ?? -1;
+}
+
+/** Every move your lines play from a position, oldest line first. */
+async function answersAt(key: string, db: PassantDB): Promise<string[]> {
+  const lines = await linesThrough(key, fromFen(`${key} 0 1`).turn, db);
+  const answers = lines.flatMap((line) =>
+    placesInLine(line, key).map((i) => line.moves[i]),
+  );
   return [...new Set(answers)];
 }
 
@@ -50,6 +72,20 @@ export const openingCard = (key: string, db: PassantDB) =>
     .where({ positionKey: key })
     .filter((card) => card.kind === 'opening')
     .first();
+
+/**
+ * Whether a position's card was stopped for good: lines go through it, not
+ * counting `added`, but it has none.
+ */
+export async function isStopped(
+  key: string,
+  db: PassantDB,
+  added?: number,
+): Promise<boolean> {
+  if (await openingCard(key, db)) return false;
+  const lines = await linesThrough(key, fromFen(`${key} 0 1`).turn, db);
+  return lines.some(({ id }) => id !== added);
+}
 
 /** Bring a card's answers into step with the lines. None left: it goes. */
 export async function refreshOpeningCard(
@@ -73,8 +109,8 @@ export async function refreshOpeningCard(
 /**
  * Learn lines from the starting position (S5). Each position where it's your
  * move becomes one card, shared by every line that goes through it, and due
- * from tomorrow. A line that's here already isn't added twice. Returns the
- * ids, in order.
+ * from tomorrow. One that was stopped stays away. A line that's here already
+ * isn't added twice. Returns the ids, in order.
  */
 export async function addLines(
   lines: NewLine[],
@@ -113,6 +149,7 @@ export async function addLines(
           await refreshOpeningCard(key, db);
           continue;
         }
+        if (await isStopped(key, db, id)) continue;
         const fsrs = newCardState(now);
         const card: New<Card> = {
           kind: 'opening',
@@ -124,8 +161,6 @@ export async function addLines(
           due: fsrs.due,
         };
         await db.cards.add(card as Card);
-        // Another line may play something else here, its card since removed.
-        await refreshOpeningCard(key, db);
       }
     }
     return ids;
@@ -155,10 +190,5 @@ export async function linesOfCard(
   card: Pick<Card, 'positionKey' | 'fen'>,
   db: PassantDB = defaultDb,
 ): Promise<Line[]> {
-  const side = fromFen(card.fen).turn;
-  return db.lines
-    .where('positionKeys')
-    .equals(card.positionKey)
-    .filter((line) => line.side === side)
-    .sortBy('id');
+  return linesThrough(card.positionKey, fromFen(card.fen).turn, db);
 }

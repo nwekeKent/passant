@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { MiniBoard } from '@/components/chess';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Input } from '@/components/ui/input';
-import { lineToTree } from '@/lib/chess/line';
+import { movesToTree } from '@/lib/chess/line';
 import { endOfMainLine, fenAt } from '@/lib/chess/move-tree';
 import {
   familiesOf,
@@ -74,7 +74,7 @@ function Heading({ id, children }: { id: string; children: string }) {
 }
 
 function GuideCard({ guide }: { guide: Guide }) {
-  const tree = lineToTree(guide.lines[0].moves.slice(0, guide.board).join('_'));
+  const tree = movesToTree(guide.lines[0].moves.slice(0, guide.board));
   return (
     <Link
       to="/study/openings/$opening"

@@ -340,13 +340,13 @@ src/
 │       └── guess-prompt.tsx
 ├── features/
 │   ├── home/                    pages/home-page.tsx, components/, api/
-│   ├── study/                   pages/ (study, session, puzzles), components/ (card-review, puzzle-run…), api/, lib/
+│   ├── study/                   pages/ (study, session, puzzles, openings, opening, line), components/ (card-review, puzzle-run, practise-line…), api/, lib/
 │   ├── analysis/                pages/ (game-list, game, paste-pgn, explorer), components/ (explorer…), api/
 │   ├── books/                   pages/ (shelf, book, reader, paste-moves), components/, api/, hooks/
 │   ├── notes/                   pages/notes-page.tsx, components/ (note-sheet, note-card), api/
 │   ├── games/                   pages/ (import-games, prepare), components/ (import-form, players-section…), api/; later Chess.com, background analysis
 │   └── settings/                pages/settings-page.tsx, components/
-├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-line.ts (a line kept in the URL), use-online.ts
+├── hooks/                       cross-feature hooks: use-engine.ts, use-board-keys.ts, use-line.ts (a line kept in the URL), use-opening-name.ts, use-online.ts
 ├── lib/                         framework-free, unit-tested
 │   ├── chess/                   position.ts, position-key.ts, move-tree.ts, pgn.ts, nags.ts, describe.ts
 │   ├── books/, epub/, pdf/      reading book files
@@ -354,10 +354,11 @@ src/
 │   ├── sample/                  the sample chapter and the EPUB made from it
 │   ├── engine/                  engine.ts (one instance, cancel and replace), load.ts (build choice), uci.ts, score.ts, arrows.ts
 │   ├── review/                  run.ts (the engine's way through a game), lichess.ts (from Lichess's analysis), classify.ts (labels, accuracy), openings.ts
+│   ├── openings/                catalog.ts (named lines, families, search), guides.ts (the written guides, loaded when needed)
 │   ├── puzzles/                 catalogue.ts (levels, topics), pool.ts, pick.ts, progress.ts
 │   ├── games/                   import.ts (what to fetch, and how far the games reach), read.ts, repertoire.ts, games.worker.ts, client.ts
 │   ├── study/                   scheduler.ts (ts-fsrs)
-│   ├── db/                      schema.ts, migrations.ts, export.ts, import.ts, archive.ts
+│   ├── db/                      schema.ts, migrations.ts, cards.ts, lines.ts, due.ts, export.ts, import.ts, archive.ts
 │   ├── services/
 │   │   ├── queue.ts             serial request queue with back-off
 │   │   ├── lichess/             explorer.ts, cloud-eval.ts, tablebase.ts, games.ts, oauth.ts, studies.ts
@@ -491,6 +492,14 @@ type Card = {
   alsoGood?: string[];                               // blunder: other moves that count
   fsrs: import('ts-fsrs').Card;                      // due, stability, difficulty…
   due: number;
+};
+
+// Since version 4: an opening line being learned (S5).
+type Line = {
+  id: number; name: string; side: 'white' | 'black';
+  moves: string[];            // SAN, both sides
+  positionKeys: string[];     // the position before each move
+  guide?: string; createdAt: number;
 };
 
 type Review = { id: number; cardId: number; grade: 1 | 2 | 3 | 4; reviewedAt: number };
@@ -677,8 +686,8 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 ## 11. Study (FSRS)
 
 - `lib/study/scheduler.ts` wraps `ts-fsrs` with the desired retention from Settings (0.9 unless changed), and without short-term steps or fuzz: every grade brings a card back on another day, so a session shows each card once, and the date matches the button. New cards are first due at the start of the next local day.
-- Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; a mistake kept after a review creates a `blunder` card.
-- A session takes every card due by the end of today, most overdue first (`lib/db/due.ts`). With a daily limit, what's been reviewed today counts towards it.
+- Cards are made in `lib/db/cards.ts`. Saving a note with a "next move" creates a `find-move` card; a note without one creates a `recall-note` card; a mistake kept after a review creates a `blunder` card. `opening` cards are made and kept in step with their lines in `lib/db/lines.ts`: one per position, found by position key. A position that other lines already reach but has no card was stopped, so a new line doesn't bring it back.
+- A session takes every card due by the end of today, most overdue first (`lib/db/due.ts`). Openings among them are asked in the order of their moves, since a card shows the moves before it. With a daily limit, what's been reviewed today counts towards it.
 - `find-move` grading: only the stored answer counts for now, or any checkmate; a `blunder` card also takes the moves in `alsoGood`. Later, any move within 0.3 pawns of the engine's best should count too, so the app trains judgement rather than one exact move. The user grades Again / Hard / Good / Easy.
 - `lib/chess/solve.ts` steps through a line for puzzles and `find-move` cards alike. `SolveBoard` is its board.
 - **Puzzle pool:** `scripts/build-puzzles.mjs` picks 20,000 puzzles from Lichess's public file (CC0) into `public/puzzles/`: one CSV per level, loaded when that level is opened, and an index of counts. It keeps well-tested puzzles only (popularity 85+, 500+ plays, rating deviation up to 90), checks every move with chessops, and fills level and topic pairs evenly. The source file isn't in the repo.

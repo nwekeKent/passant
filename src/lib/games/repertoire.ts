@@ -1,6 +1,5 @@
+import type { Side } from '@/lib/chess/position';
 import type { Game, Speed } from '@/lib/db/types';
-
-export type Side = 'white' | 'black';
 
 /** Results from one player's side. Unfinished games count in `games` only. */
 export type Score = { games: number; won: number; drawn: number; lost: number };

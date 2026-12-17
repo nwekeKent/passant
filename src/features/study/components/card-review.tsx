@@ -9,7 +9,7 @@ import { NoteBody, SourceLink } from '@/features/notes';
 import { moveLabel } from '@/lib/chess/move-tree';
 import { fromFen } from '@/lib/chess/position';
 import type { SolvedMove } from '@/lib/chess/solve';
-import type { Card, NoteWithSource } from '@/lib/db';
+import type { Card, CardKind, NoteWithSource } from '@/lib/db';
 import { previewIntervals } from '@/lib/study/scheduler';
 import { useSettingsStore } from '@/store/settings-store';
 
@@ -19,6 +19,33 @@ import { GradeButtons } from './grade-buttons';
 import { LineMoves } from './line-moves';
 import { PuzzleFacts } from './puzzle-facts';
 import { StopPractising } from './stop-practising';
+
+/** What each kind of card says. Without an `answer`, the note's title. */
+const COPY: Record<
+  CardKind,
+  { question: string; task?: string; answer?: string }
+> = {
+  'recall-note': { question: 'What did you note here?' },
+  'find-move': {
+    question: 'Find the move',
+    task: 'Play the move you saved. Your note shows afterwards.',
+  },
+  puzzle: {
+    question: 'A puzzle you missed',
+    task: 'Play the whole line. The answer shows when you finish.',
+    answer: 'The puzzle',
+  },
+  blunder: {
+    question: 'A mistake from a game',
+    task: 'A move went wrong here. Find a better one.',
+    answer: 'The better move',
+  },
+  opening: {
+    question: 'A move from your openings',
+    task: 'Play the move from a line you are learning.',
+    answer: 'Your opening',
+  },
+};
 
 /** One card: answer first, then the explanation and a grade (S1). */
 export function CardReview({
@@ -52,19 +79,7 @@ export function CardReview({
     <>
       {!answer ? (
         <Panel>
-          <CardHeader
-            title={
-              recall
-                ? 'What did you note here?'
-                : puzzle
-                  ? 'A puzzle you missed'
-                  : mistake
-                    ? 'A mistake from a game'
-                    : opening
-                      ? 'A move from your openings'
-                      : 'Find the move'
-            }
-          />
+          <CardHeader title={COPY[card.kind].question} />
           <CardBody className="flex flex-col items-start gap-4">
             {recall ? (
               <>
@@ -90,15 +105,9 @@ export function CardReview({
                   </p>
                 )}
                 <p className="text-dim">
-                  {puzzle
-                    ? 'Play the whole line. The answer shows when you finish.'
-                    : mistake
-                      ? game?.played
-                        ? `${moveLabel(game.played)} was played here, the red arrow. Find a better move.`
-                        : 'A move went wrong here. Find a better one.'
-                      : opening
-                        ? 'Play the move from a line you are learning.'
-                        : 'Play the move you saved. Your note shows afterwards.'}
+                  {game?.played
+                    ? `${moveLabel(game.played)} was played here, the red arrow. Find a better move.`
+                    : COPY[card.kind].task}
                 </p>
               </>
             )}
@@ -108,15 +117,7 @@ export function CardReview({
         <>
           <Panel>
             <CardHeader
-              title={
-                puzzle
-                  ? 'The puzzle'
-                  : mistake
-                    ? 'The better move'
-                    : opening
-                      ? 'Your opening'
-                      : (note?.title ?? 'Untitled note')
-              }
+              title={COPY[card.kind].answer ?? note?.title ?? 'Untitled note'}
             />
             <CardBody className="flex flex-col gap-3">
               {!puzzle && answer.moves.length > 0 && (

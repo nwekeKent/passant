@@ -6,13 +6,13 @@ import { PageHeader } from '@/components/layouts/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { lineIdentity } from '@/lib/db';
+import type { Side } from '@/lib/chess/position';
 import {
   familiesOf,
   hasMoveFor,
   searchLines,
   type Guide,
   type OpeningLine,
-  type Side,
 } from '@/lib/openings/catalog';
 
 import { useAddLines, useGuides, useLines, useNamedLines } from '../api';
@@ -301,7 +301,7 @@ function NamedLines({
 }: LinesProps & { title: string; find?: string }) {
   const [query, setQuery] = useState(find);
   const wanted = useDeferredValue(query);
-  const usable = lines.filter((line) => hasMoveFor(list.side, line));
+  const usable = lines.filter((line) => hasMoveFor(list.side, line.moves));
   const found = searchLines(usable, wanted);
   return (
     <section aria-labelledby="named-lines" className="flex flex-col gap-3">

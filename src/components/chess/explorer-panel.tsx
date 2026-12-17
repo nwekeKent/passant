@@ -74,7 +74,8 @@ export function TopGames({ games }: { games: MasterGame[] }) {
         {games.map(({ id, white, black, result, year }) => (
           <li key={id}>
             <a
-              href={`https://lichess.org/${id}`}
+              // Master games live apart from Lichess's own.
+              href={`https://lichess.org/import/master/${id}/white`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex min-h-9 items-center gap-3 px-4 py-1.5 -outline-offset-2 hover:bg-raised pointer-coarse:min-h-11"

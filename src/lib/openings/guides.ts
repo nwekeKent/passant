@@ -1,6 +1,6 @@
 /**
  * Short guides to popular openings (S5), written for Passant. Moves are
- * checked by guides.test.ts. Text in braces is about the move before it.
+ * checked by openings.test.ts. Text in braces is about the move before it.
  */
 export type GuideText = {
   id: string;

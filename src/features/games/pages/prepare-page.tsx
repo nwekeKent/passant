@@ -11,7 +11,8 @@ import { gameListMeta, gameTitle, speedLabel } from '@/lib/chess/game-info';
 import { getNode, moveNumber } from '@/lib/chess/move-tree';
 import { positionKey } from '@/lib/chess/position-key';
 import { playerId, type Speed } from '@/lib/db';
-import type { PositionReport, Side } from '@/lib/games/repertoire';
+import type { Side } from '@/lib/chess/position';
+import type { PositionReport } from '@/lib/games/repertoire';
 
 import { usePlayers, useReport, type PlayerWithCount } from '../api';
 
@@ -85,7 +86,7 @@ function Prepare({
   const { notes, board, drawn, clearDrawn } = useBoardNotes(fen);
   const report = useReport(
     {
-      player: player.id,
+      players: [player.id],
       side: theirs,
       key: positionKey(fen),
       speed: search.speed,

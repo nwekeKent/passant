@@ -10,10 +10,10 @@ import {
 } from '@/components/chess';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { usePlayers, useReport, type PlayerWithCount } from '@/features/games';
-import type { MoveTreeState } from '@/hooks';
-import { getNode, moveNumber } from '@/lib/chess/move-tree';
+import { useOpeningName, type MoveTreeState } from '@/hooks';
+import { getNode, moveNumber, pathTo } from '@/lib/chess/move-tree';
 import { positionKey } from '@/lib/chess/position-key';
-import type { Side } from '@/lib/games/repertoire';
+import type { Side } from '@/lib/chess/position';
 import {
   LoginNeededError,
   OfflineError,
@@ -21,7 +21,7 @@ import {
 } from '@/lib/services/lichess/explorer';
 import { RateLimitedError } from '@/lib/services/queue';
 
-import { useMasters, useOpeningName } from '../api';
+import { useMasters } from '../api';
 
 export function ExplorerToggle({
   on,
@@ -54,10 +54,10 @@ export function Explorer({
   const [side, setSide] = useState(firstSide);
   const current = getNode(tree, currentId);
   const fen = current?.fenAfter ?? tree.startFen;
-  const opening = useOpeningName(tree, currentId);
+  const opening = useOpeningName(tree.startFen, pathTo(tree, currentId));
   const masters = useMasters(fen, source === 'masters');
   const players = usePlayers();
-  const you = players?.find(({ isMe, games }) => isMe && games > 0);
+  const you = players?.filter(({ isMe, games }) => isMe && games > 0);
   const shared = {
     // Counts from the position, which may not be the start of a game.
     number: moveNumber({ ply: plyAfter(fen) }),
@@ -75,7 +75,7 @@ export function Explorer({
     >
       {source === 'masters' ? (
         <Masters {...shared} report={masters.data} error={masters.error} />
-      ) : you ? (
+      ) : you && you.length > 0 ? (
         <YourGames
           {...shared}
           you={you}
@@ -171,14 +171,15 @@ function YourGames({
   onSideChange,
   ...shared
 }: MovesProps & {
-  you: PlayerWithCount;
+  /** Every account of yours with games. */
+  you: PlayerWithCount[];
   fen: string;
   side: Side;
   onSideChange: (side: Side) => void;
 }) {
   const { data, isError } = useReport(
-    { player: you.id, side, key: positionKey(fen) },
-    you.games,
+    { players: you.map(({ id }) => id), side, key: positionKey(fen) },
+    you.reduce((sum, { games }) => sum + games, 0),
   );
   return (
     <>

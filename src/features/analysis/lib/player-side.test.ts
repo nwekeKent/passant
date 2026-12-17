@@ -20,6 +20,8 @@ it('leaves pasted games alone', () => {
 
 it('knows which side was you, and when neither was', () => {
   expect(yourSide(game, [me, rival])).toBe('black');
+  const other = { id: 'lichess:other', isMe: true };
+  expect(yourSide(game, [other, me])).toBe('black');
   expect(yourSide(game, [rival])).toBeUndefined();
   expect(yourSide({ ...game, source: 'pgn' }, [me])).toBeUndefined();
 });

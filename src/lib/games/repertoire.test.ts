@@ -39,7 +39,7 @@ async function setUp(lines: Omit<Line, 'id'>[]) {
     more: Partial<Parameters<typeof report>[0]> = {},
   ) =>
     report({
-      player: 'lichess:rival',
+      players: ['lichess:rival'],
       side: 'black',
       key: keyAfter(moves),
       ...more,
@@ -101,6 +101,20 @@ describe('reportPosition', () => {
     const { games, recent } = await ask('');
     expect(games).toBe(2);
     expect(recent[0].headers.Date).toBe('1970.01.01');
+  });
+
+  it('puts the games of several accounts together', async () => {
+    const { ask } = await setUp([
+      { at: 1, moves: 'e4 c5' },
+      { at: 2, moves: 'e4 e5', black: 'Second' },
+      // Between the two: it counts once for each side.
+      { at: 3, moves: 'e4 e6', white: 'Second' },
+    ]);
+    const players = ['lichess:rival', 'lichess:second'];
+    const black = await ask('e4', { players });
+    expect(black.moves.map(({ san }) => san)).toEqual(['c5', 'e5', 'e6']);
+    const white = await ask('e4', { players, side: 'white' });
+    expect(white.moves).toMatchObject([{ san: 'e6', games: 1 }]);
   });
 
   it('has nothing for a position that never came up', async () => {

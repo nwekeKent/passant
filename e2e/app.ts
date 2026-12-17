@@ -2,16 +2,25 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 /**
  * Every test fails if the app logs an error or asks another site for anything
- * (CLAUDE.md, rule 2). `outside` lists requests a test expects.
+ * (CLAUDE.md, rule 2). `outside` lists requests a test expects,
+ * and with `refusals` the browser may note that some were turned down.
  */
-export const test = base.extend<{ outside: string[]; watch: void }>({
+export const test = base.extend<{
+  outside: string[];
+  refusals: boolean;
+  watch: void;
+}>({
   outside: [[], { option: true }],
+  refusals: [false, { option: true }],
   watch: [
-    async ({ page, outside, baseURL }, use) => {
+    async ({ page, outside, refusals, baseURL }, use) => {
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(error.message));
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text());
+        if (message.type() !== 'error') return;
+        const text = message.text();
+        if (refusals && text.startsWith('Failed to load resource')) return;
+        problems.push(text);
       });
       page.on('request', (request) => {
         const url = request.url();

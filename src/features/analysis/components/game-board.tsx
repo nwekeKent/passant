@@ -11,8 +11,8 @@ import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
 import { PractiseLine } from '@/features/study';
 import { useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode } from '@/lib/chess/move-tree';
+import type { Side } from '@/lib/chess/position';
 import { treeOf, type Game } from '@/lib/db';
-import type { Side } from '@/lib/review/classify';
 import { startGameReview, useGameReviewStore } from '@/store/game-review-store';
 
 import { useCheckMistakes, useSaveTree } from '../api';

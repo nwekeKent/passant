@@ -4,7 +4,12 @@ import {
   type ExportFile,
   type ExportTable,
 } from './export';
-import { lineIdentity, openingCard, refreshOpeningCard } from './lines';
+import {
+  lineIdentity,
+  isStopped,
+  openingCard,
+  refreshOpeningCard,
+} from './lines';
 import { SCHEMA_VERSION } from './migrations';
 import type { PassantDB } from './schema';
 
@@ -159,6 +164,13 @@ export async function importData(
       added.notes++;
     }
 
+    // Before the new lines go in, which would look like it too.
+    const stopped = new Set<string>();
+    for (const { kind, positionKey } of tables.cards) {
+      if (kind === 'opening' && (await isStopped(positionKey, db))) {
+        stopped.add(positionKey);
+      }
+    }
     const known = new Set((await db.lines.toArray()).map(lineIdentity));
     for (const { id: _id, ...line } of tables.lines) {
       if (known.has(lineIdentity(line))) continue;
@@ -168,10 +180,12 @@ export async function importData(
     }
 
     for (const { id, ...card } of tables.cards) {
-      // One per position. The one that's here keeps its own history.
+      // One per position. The one that's here keeps its own history, and one
+      // that was stopped here stays away.
       if (
         card.kind === 'opening' &&
-        (await openingCard(card.positionKey, db))
+        (stopped.has(card.positionKey) ||
+          (await openingCard(card.positionKey, db)))
       ) {
         continue;
       }
@@ -187,17 +201,18 @@ export async function importData(
       added.cards++;
     }
 
-    // Lines from both sides may play different moves from one position.
-    const openings = await db.cards.where({ kind: 'opening' }).toArray();
-    for (const { positionKey } of openings) {
-      await refreshOpeningCard(positionKey, db);
-    }
-
     for (const { id: _id, ...review } of tables.reviews) {
       const cardId = remap(cardIds, review.cardId);
       if (cardId === undefined) continue;
       await db.reviews.add({ ...review, cardId });
       added.reviews++;
+    }
+
+    // Lines from both sides may play different moves from one position. After
+    // the reviews, so that those of a card without a line go with it.
+    const openings = await db.cards.where({ kind: 'opening' }).toArray();
+    for (const { positionKey } of openings) {
+      await refreshOpeningCard(positionKey, db);
     }
 
     for (const { id: _id, ...attempt } of tables.puzzleAttempts) {

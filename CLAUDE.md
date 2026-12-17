@@ -70,6 +70,21 @@ Follow the starter's `docs/ARCHITECTURE.md` (top half) for structure, and its Pa
 
 **Before finishing any change:** `pnpm type-check`, `pnpm lint`, `pnpm format:check`, `pnpm test`.
 
+## Skills
+
+Load the matching skill before starting, not after. These rules and the design system win where a skill disagrees.
+
+| When | Skill |
+|---|---|
+| Logic in `src/lib/` (parser, cards, storage, services) | `tdd` |
+| A bug that isn't obvious at first sight, or something slow | `diagnosing-bugs` |
+| A new screen, once it renders | `design:design-critique` and `design:accessibility-review`, to critique it, not to restyle it |
+| React components, data loading or bundle size | `vercel-react-best-practices` |
+| A big or unclear choice, before planning | `grilling` |
+| Before every merge | `code-review`, against `main`, with the feature's section in `docs/FEATURES.md` as the spec. Fix or answer its findings first |
+
+Skip them for small edits, copy and docs. If a skill isn't installed, say so and carry on.
+
 ## Definition of done (per feature)
 
 - [ ] All acceptance criteria for its ID in `FEATURES.md` pass
@@ -78,6 +93,7 @@ Follow the starter's `docs/ARCHITECTURE.md` (top half) for structure, and its Pa
 - [ ] Works offline in the production build (or shows a clear "needs a connection" state if it can't)
 - [ ] Keyboard-only usable; no axe violations
 - [ ] No hex values or ad-hoc fonts in components
+- [ ] `code-review` run, and its findings fixed or answered
 - [ ] Export/import still round-trips if the feature adds or changes stored data (schema migration included)
 
 ## When unsure

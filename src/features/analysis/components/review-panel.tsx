@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { moveLabel } from '@/lib/chess/move-tree';
 import type { Game } from '@/lib/db';
-import { countLabels, gameAccuracy, type Side } from '@/lib/review/classify';
+import type { Side } from '@/lib/chess/position';
+import { countLabels, gameAccuracy } from '@/lib/review/classify';
 import {
   startGameReview,
   stopGameReview,

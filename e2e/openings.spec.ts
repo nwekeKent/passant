@@ -67,6 +67,9 @@ test('choose an opening, go through it, play it, then practise it', async ({
   await page.getByRole('link', { name: 'Play it from memory' }).click();
   await expect(page.getByText('Play the line from memory.')).toBeVisible();
   await expect(page.getByText(/Nf3/)).toHaveCount(0);
+  // The line's name would: "swap on c6".
+  const main = page.getByRole('main');
+  await expect(main.getByText(/Scotch/)).toHaveCount(0);
   await playMove(page, 'd4');
   await expect(page.getByText("isn't the move")).toBeVisible();
   await page.clock.runFor(1000);
@@ -75,13 +78,13 @@ test('choose an opening, go through it, play it, then practise it', async ({
     await page.clock.runFor(600);
   }
   await expect(page.getByText('Some moves needed a second try')).toBeVisible();
+  await expect(main.getByText(/Scotch Game/)).toBeVisible();
 
   // The next day.
   await page.clock.setSystemTime(NOW + DAY);
   await page.goto('/study');
   await expect(page.getByText(/opening moves, about/)).toBeVisible();
   await page.getByRole('link', { name: 'Start studying' }).click();
-  const main = page.getByRole('main');
   await expect(main.getByText('A move from your openings')).toBeVisible();
   await expect(main.getByText(/Scotch/)).toHaveCount(0);
   await playMove(page, 'e4');

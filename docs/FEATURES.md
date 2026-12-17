@@ -227,15 +227,15 @@ After a retry (G3), tick the mistakes to keep. Each becomes a `blunder` card: th
 - "Openings" on the Study page: the lines you're learning, and the way to choose more. `/study/openings`: 12 popular openings with a short guide each, then a search over every named one (Lichess's CC0 list).
 - `/study/openings/$opening`: each side's plan and what to watch for (popular ones), your side, and the lines to tick. Named lines without a move for your side aren't shown.
 - "Practise this line" in the explorer, on a game, and on a book example from the normal starting position: the moves up to the one on the board. Not there while guess the move is asking.
-- `/study/lines/$lineId`: go through the line, with a word on the moves that matter, then play it from memory. The other side answers by itself, and a wrong move can be tried again.
-- Each position where it's your move becomes one `opening` card, due from tomorrow. Lines that share a position share its card. If they go on differently, each of their moves counts.
+- `/study/lines/$lineId`: go through the line, with a word on the moves that matter, then play it from memory. The other side answers by itself, and a wrong move can be tried again. The line's name shows only at the end.
+- Each position where it's your move becomes one `opening` card, due from tomorrow. Lines that share a position share its card. If they go on differently, each of their moves counts. So do the different moves of one line that comes back to a position. Openings due the same day are asked in the order of their moves.
 - "Stop learning this line" takes the cards no other line uses. The rest keep their history.
 - The guides are original text, written for the app.
 
 **Acceptance**
 - [x] Every line, named or in a guide, is legal.
 - [x] A card shows the moves so far. The line's name, which may give the move away, and what's said about it appear only after the answer.
-- [x] Adding a line twice changes nothing. A card that was stopped doesn't come back when another line is removed.
+- [x] Adding a line twice changes nothing. A card that was stopped doesn't come back when another line is added, removed or imported.
 - [x] Works offline, and lines come through an export and import without duplicates.
 
 Later: showing where your own games left a line you're learning.
@@ -270,7 +270,7 @@ Later: showing where your own games left a line you're learning.
 - `/analysis/explorer`, and "Show explorer" on any game. Off until it's opened; not available while retrying mistakes.
 - The opening's name, then the moves played from the position, most often first: how many games, the results, and on Masters the average rating. Pressing a move plays it.
 - **Masters:** Lichess's database of master games. Results as White won, drew, Black won, in white, grey and dark with the percentages written in. A few top games open on Lichess.
-- **Your games:** the games imported for you (G1), from your side, as White or Black. Worked out on this device.
+- **Your games:** the games imported for you (G1), from every account of yours together and from your side, as White or Black. Worked out on this device.
 - Only the position is sent, 300 ms after stopping on it, and the answer is kept for 30 days.
 - There's no tab for ordinary players' games: Lichess only answers that with a login.
 

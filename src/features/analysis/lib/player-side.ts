@@ -1,3 +1,4 @@
+import type { Side } from '@/lib/chess/position';
 import { playerId, type Game, type Player } from '@/lib/db';
 
 /**
@@ -7,7 +8,7 @@ import { playerId, type Game, type Player } from '@/lib/db';
 export function playerSide(
   { source, headers }: Pick<Game, 'source' | 'headers'>,
   players: Pick<Player, 'id' | 'isMe'>[],
-): 'white' | 'black' {
+): Side {
   if (source !== 'lichess') return 'white';
   const rank = (name = '') => {
     const player = players.find(({ id }) => id === playerId(name));
@@ -20,10 +21,11 @@ export function playerSide(
 export function yourSide(
   { source, headers }: Pick<Game, 'source' | 'headers'>,
   players: Pick<Player, 'id' | 'isMe'>[],
-): 'white' | 'black' | undefined {
-  const me = players.find((player) => player.isMe);
-  if (source !== 'lichess' || !me) return undefined;
-  if (playerId(headers.White ?? '') === me.id) return 'white';
-  if (playerId(headers.Black ?? '') === me.id) return 'black';
+): Side | undefined {
+  if (source !== 'lichess') return undefined;
+  const isYou = (name = '') =>
+    players.some(({ id, isMe }) => isMe && id === playerId(name));
+  if (isYou(headers.White)) return 'white';
+  if (isYou(headers.Black)) return 'black';
   return undefined;
 }
