@@ -70,7 +70,7 @@ Work through the phases **in order**. Each phase ends with something usable and 
 Done first, by request: **Lichess import** (G1), **preparing for an opponent** (G4), and **game review** (G3) with **cards from your mistakes** (S4).
 
 1. **AI cleanup** (B8) — biggest win for PDFs.
-2. **Opening explorer** (A3), then **learning openings** in Study (S5).
+2. **Opening explorer** (A3), then **learning openings** in Study (S5): done.
 3. **Find the game** (B11) and **diagram check** (B9).
 4. **Game import** — Chess.com (G2).
 5. **Reviewing many games at once**, and mistakes that keep coming back (G3, S4).

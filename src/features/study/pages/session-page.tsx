@@ -59,7 +59,7 @@ export function SessionPage() {
           <p className="mt-1 mb-5 text-dim">
             {done > 0
               ? `You went through ${done} ${done === 1 ? 'card' : 'cards'}. The ones you graded come back when they're due.`
-              : 'Positions you save and puzzles you miss come back here.'}
+              : 'Positions you save, openings you learn and puzzles you miss come back here.'}
           </p>
           <Link to="/study" className={buttonVariants({ variant: 'primary' })}>
             Solve some puzzles

@@ -8,6 +8,7 @@ import type {
   Chapter,
   Example,
   Game,
+  Line,
   Note,
   PuzzleAttempt,
   Review,
@@ -25,6 +26,7 @@ export class PassantDB extends Dexie {
   cards!: EntityTable<Card, 'id'>;
   reviews!: EntityTable<Review, 'id'>;
   puzzleAttempts!: EntityTable<PuzzleAttempt, 'id'>;
+  lines!: EntityTable<Line, 'id'>;
   cache!: EntityTable<CacheEntry, 'key'>;
   settings!: EntityTable<SettingEntry, 'key'>;
 

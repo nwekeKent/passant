@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layouts/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { usePlayers } from '@/features/games';
 import { PositionNotes, SavePosition, useBoardNotes } from '@/features/notes';
+import { PractiseLine } from '@/features/study';
 import { useMoveTree, type MoveSearch } from '@/hooks';
 import { getNode } from '@/lib/chess/move-tree';
 import { treeOf, type Game } from '@/lib/db';
@@ -178,6 +179,7 @@ function Loaded({
         }
       >
         <PositionNotes notes={notes} drawn={drawn} onSaved={clearDrawn} />
+        <PractiseLine {...moves} side={you ?? startFrom} />
       </BoardWorkspace>
     </>
   );

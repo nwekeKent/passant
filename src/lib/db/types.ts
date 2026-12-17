@@ -166,14 +166,35 @@ export type Note = {
   updatedAt: number;
 };
 
-export type CardKind = 'find-move' | 'recall-note' | 'blunder' | 'puzzle';
+/** A line you're learning, from the starting position (S5). */
+export type Line = {
+  id: number;
+  name: string;
+  /** The side you play. */
+  side: 'white' | 'black';
+  /** SAN, both sides' moves. */
+  moves: string[];
+  /** The position before each move. */
+  positionKeys: string[];
+  /** The written guide it came from, if any. */
+  guide?: string;
+  createdAt: number;
+};
+
+export type CardKind =
+  | 'find-move'
+  | 'recall-note'
+  | 'blunder'
+  | 'puzzle'
+  | 'opening';
 
 export type Card = {
   id: number;
   kind: CardKind;
   /**
-   * Note id for find-move and recall-note; game id for blunder. A puzzle has
-   * none (0): it comes with the card.
+   * Note id for find-move and recall-note; game id for blunder. None (0) for
+   * a puzzle, which comes with the card, and for an opening, which may belong
+   * to several lines: they're found by position.
    */
   refId: number;
   /** A copy, so a new pool can't break the card. */

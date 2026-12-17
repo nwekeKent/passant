@@ -10,6 +10,7 @@ import {
   summarizeExport,
   validateExportFile,
 } from './import';
+import { addLines } from './lines';
 import { SCHEMA_VERSION } from './migrations';
 import { PassantDB } from './schema';
 import type { FsrsState } from './types';
@@ -125,6 +126,7 @@ describe('export', () => {
       examples: 1,
       games: 1,
       notes: 1,
+      lines: 0,
       cards: 2,
       reviews: 1,
       puzzleAttempts: 1,
@@ -146,8 +148,11 @@ describe('import', () => {
   it('reads a file from before puzzles', async () => {
     const source = freshDb();
     await seed(source);
-    const { puzzleAttempts: _new, ...tables } = (await exportData(source))
-      .tables;
+    const {
+      puzzleAttempts: _new,
+      lines: _lines,
+      ...tables
+    } = (await exportData(source)).tables;
     const old = { app: 'passant', schemaVersion: 1, exportedAt: 1, tables };
     const target = freshDb();
     const added = await importData(
@@ -207,6 +212,34 @@ describe('import', () => {
     // jsdom's structured clone can't keep a real Blob, so check presence only
     expect(original).toHaveProperty('fileBlob');
     expect(imported).not.toHaveProperty('fileBlob');
+  });
+});
+
+describe('lines', () => {
+  it('come through once, and a shared card keeps its own history', async () => {
+    const here = freshDb();
+    const there = freshDb();
+    const side = 'white' as const;
+    const italian = { name: 'Italian', side, moves: ['e4', 'e5', 'Nf3'] };
+    await addLines([italian], there, 1);
+    await addLines(
+      [{ name: 'Vienna', side, moves: ['e4', 'e5', 'Nc3'] }, italian],
+      here,
+      1,
+    );
+    const [first] = await here.cards.toArray();
+    await here.cards.update(first.id, { due: 123 });
+    const added = await importData(here, await exportData(there));
+    expect(added).toMatchObject({ lines: 0, cards: 0 });
+    expect(await here.cards.get(first.id)).toMatchObject({ due: 123 });
+
+    await importData(there, await exportData(here));
+    expect(await there.lines.count()).toBe(2);
+    const cards = await there.cards.toArray();
+    expect(cards.map((c) => [c.answer, c.alsoGood])).toEqual([
+      ['e4', undefined],
+      ['Nf3', ['Nc3']],
+    ]);
   });
 });
 

@@ -362,7 +362,7 @@ Minimal. 120 ms ease-out for panel and toast entry. Board piece movement uses ch
 | Screen | Mockup | Notes |
 |---|---|---|
 | Home | `Home.dc.html` | Continue-reading card shows a MiniBoard of the exact stopped position. Empty state (no books yet) shows the three start options from `Welcome.dc.html`. "Connect your games" is a dashed optional card and disappears once connected. |
-| Study | `Review.dc.html` | One card at a time. The board shows the position before the move; you play. Wrong answer marks your move with `sq-mistake`. The explanation panel appears only after you answer. |
+| Study | `Review.dc.html` | One card at a time. The board shows the position before the move; you play. Wrong answer marks your move with `sq-mistake`. The explanation panel appears only after you answer. Openings sit between today's cards and the puzzles; choosing one shows a small board per popular opening, and its page has ticked lines with one primary "Learn" button that stays at the bottom. |
 | Analysis | `Main.dc.html` | Board, eval bar (hidden by default), review panel above the moves once reviewed, explorer (when shown) above the moves, moves and notes on the right. |
 | Analysis list | `Library.dc.html` | Filters: All, each imported player, Pasted. Background analysis bar only when games are connected (v2). |
 | Prepare | none | As Analysis, with MoveScores above the moves: move, games, and a won/drew/lost bar in `ok`, `line-soft` and `error` tints with the percentages written in. The explorer's Masters tab uses the same rows with `eval-white`, `line-soft` and `eval-black`, and the average rating. |

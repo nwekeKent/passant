@@ -390,6 +390,9 @@ Rule: everything in `lib/` is pure TypeScript (no React) with unit tests next to
 | `/study/session` | Study session (queue for today) |
 | `/study/session?tag=…` / `?book=…` | Drill a subset (v2) |
 | `/study/puzzles?level=…&topic=…` | Puzzles, one after another. Without a topic: a mix |
+| `/study/openings` | Openings to learn, and the lines you're learning |
+| `/study/openings/$opening?as=black&find=…` | One opening: its guide and its lines |
+| `/study/lines/$lineId?ply=…&play=true` | A line: go through it, or play it from memory |
 | `/analysis?player=…&from=pasted` | Game list |
 | `/analysis/new` | Paste a PGN |
 | `/analysis/import` | Import from Lichess, and the players imported |
@@ -424,6 +427,7 @@ notes:     '++id, positionKey, bookId, exampleId, gameId, *tags, updatedAt'
 cards:     '++id, kind, refId, due, positionKey'
 reviews:   '++id, cardId, reviewedAt'
 puzzleAttempts: '++id, puzzleId, at'  // since version 2
+lines:     '++id, *positionKeys'  // since version 4: opening lines being learned (S5)
 cache:     'key, expiresAt'          // explorer, cloud eval, tablebase, covers
 settings:  'key'                     // things that must not live in localStorage
 ```
@@ -480,7 +484,7 @@ type Note = {
 };
 
 type Card = {
-  id: number; kind: 'find-move' | 'recall-note' | 'blunder' | 'puzzle';
+  id: number; kind: 'find-move' | 'recall-note' | 'blunder' | 'puzzle' | 'opening';
   refId: number;                                     // note or game id; 0 for a puzzle
   puzzle?: Puzzle;                                   // a copy, so a new pool can't break the card
   positionKey: string; fen: string; answer?: string; // SAN for find-move
@@ -667,7 +671,7 @@ No other hosts. No analytics, no fonts or scripts from CDNs. Every client handle
 - **Lookup order:** local Stockfish starts at once. If online, the cloud eval is asked after 300 ms (so stepping through moves doesn't flood Lichess) and replaces the local result when it reaches the depth chosen in Settings before the local engine does.
 - **Background jobs (v2):** author-vs-engine scan of an example's main line at low depth (12–14) of a book. It goes through a job queue that yields to any interactive request and persists its cursor in Dexie, so closing the tab loses nothing.
 - **Game review (G3):** `game-review-store.ts` runs one at a time. For a Lichess game it first asks for Lichess's analysis and stops there if there is one. Otherwise a second engine on 1 thread does each position at depth 14, 3 lines, 1 second at most; positions in opening theory only get a quick look. It waits while the on-screen engine thinks, saves every 8 positions and goes on from there. Mistakes from a Lichess review are checked by the engine once, when retried, to find other moves that count.
-- **Openings:** `scripts/build-openings.mjs` makes `public/openings.json` (position key → name) from Lichess's CC0 list, every line checked with chessops. Loaded for a review only.
+- **Openings:** `scripts/build-openings.mjs` makes `public/openings.json` (position key → name) and `public/opening-lines.json` (code, name, moves) from Lichess's CC0 list, every line checked with chessops. The first is loaded for a review, the explorer and naming a line; the second only where openings are chosen (S5). The written guides are in `lib/openings/guides.ts`, loaded on demand.
 - Engine output never renders unless the user has turned the engine on for that screen or asked for a review.
 
 ## 11. Study (FSRS)

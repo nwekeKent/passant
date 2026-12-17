@@ -16,6 +16,7 @@ const LABELS: Record<keyof ImportSummary, [one: string, many: string]> = {
   examples: ['example', 'examples'],
   games: ['game', 'games'],
   notes: ['note', 'notes'],
+  lines: ['opening line', 'opening lines'],
   cards: ['study card', 'study cards'],
   reviews: ['review', 'reviews'],
   puzzleAttempts: ['puzzle result', 'puzzle results'],
