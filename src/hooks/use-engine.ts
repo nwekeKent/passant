@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { fromFen, gameEnd, type GameEnd } from '@/lib/chess/position';
-import { chooseBuild, getEngine } from '@/lib/engine/load';
+import { chooseBuild, getEngine, holdBackground } from '@/lib/engine/load';
 import type { EngineLine } from '@/lib/engine/uci';
 import { lookupCloudEval } from '@/lib/services/lichess/cloud-eval';
 import { useSettingsStore } from '@/store/settings-store';
@@ -35,7 +35,11 @@ const IDLE: EngineState = { lines: [], source: 'local' };
 export function useEngine(fen: string, enabled: boolean): EngineState {
   const [analysis, setAnalysis] = useState<Analysis>();
   const depth = useSettingsStore((s) => s.engineDepth);
-  const multiPv = useSettingsStore((s) => s.engineLines);
+  const seconds = useSettingsStore((s) => s.engineSeconds);
+  // Every arrow needs a line of its own, shown or not.
+  const multiPv = useSettingsStore((s) =>
+    Math.max(s.engineLines, s.engineArrows),
+  );
   const threads = useSettingsStore((s) => s.engineThreads);
   const cloudEval = useSettingsStore((s) => s.cloudEval);
   const end = useMemo(() => gameEnd(fromFen(fen)), [fen]);
@@ -45,6 +49,7 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
     if (!running) return;
     const abort = new AbortController();
     const { engine } = getEngine(threads);
+    const release = holdBackground();
     let localDepth = 0;
 
     const analyse = async () => {
@@ -53,6 +58,7 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
         for await (const line of engine.analyse(fen, {
           depth,
           multiPv,
+          seconds,
         })) {
           if (abort.signal.aborted) return;
           lines[line.rank - 1] = line;
@@ -83,7 +89,7 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
       }
     };
 
-    void analyse();
+    void analyse().finally(release);
     const timer =
       cloudEval && navigator.onLine
         ? setTimeout(() => void askCloud(), CLOUD_DELAY_MS)
@@ -93,8 +99,9 @@ export function useEngine(fen: string, enabled: boolean): EngineState {
       clearTimeout(timer);
       abort.abort();
       engine.stop();
+      release();
     };
-  }, [fen, running, depth, multiPv, threads, cloudEval]);
+  }, [fen, running, depth, seconds, multiPv, threads, cloudEval]);
 
   if (!enabled) return IDLE;
   if (end) return { ...IDLE, end };

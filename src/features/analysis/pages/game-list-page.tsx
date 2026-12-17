@@ -200,6 +200,9 @@ function GameRow({ game }: { game: Game }) {
         <span className="text-meta text-muted-foreground">
           {gameListMeta(game)}
         </span>
+        {game.review?.finishedAt && (
+          <span className="text-meta text-ok">✓ Reviewed</span>
+        )}
         <span className="ml-auto font-mono text-data text-muted-foreground">
           {game.moves
             ? countLabel(game.moves.split(' ').length)

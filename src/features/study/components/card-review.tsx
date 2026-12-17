@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
-import { Board, SolveBoard } from '@/components/chess';
+import { Board, BoardLayout, SolveBoard } from '@/components/chess';
 import { Button } from '@/components/ui/button';
 import { Card as Panel, CardBody, CardHeader } from '@/components/ui/card';
 import { NoteBody, SourceLink } from '@/features/notes';
@@ -12,7 +13,7 @@ import type { Card, NoteWithSource } from '@/lib/db';
 import { previewIntervals } from '@/lib/study/scheduler';
 import { useSettingsStore } from '@/store/settings-store';
 
-import { useGradeCard } from '../api';
+import { useCardGame, useGradeCard } from '../api';
 import { GradeButtons } from './grade-buttons';
 import { PuzzleFacts } from './puzzle-facts';
 
@@ -39,114 +40,166 @@ export function CardReview({
   );
   const { puzzle } = card;
   const recall = card.kind === 'recall-note';
+  const mistake = card.kind === 'blunder';
+  const game = useCardGame(card);
 
-  return (
-    <div className="grid gap-[22px] p-4 desk:p-7 sm:p-6 lg:grid-cols-[minmax(0,548px)_minmax(360px,430px)]">
-      {recall ? (
-        <Board
-          fen={card.fen}
-          orientation={fromFen(card.fen).turn}
-          shapes={answer && note?.shapes}
-          label="Position to recall"
-        />
+  const panels = (
+    <>
+      {!answer ? (
+        <Panel>
+          <CardHeader
+            title={
+              recall
+                ? 'What did you note here?'
+                : puzzle
+                  ? 'A puzzle you missed'
+                  : mistake
+                    ? 'A mistake from a game'
+                    : 'Find the move'
+            }
+          />
+          <CardBody className="flex flex-col items-start gap-4">
+            {recall ? (
+              <>
+                <p className="font-serif text-book">
+                  {note?.title ?? 'Untitled note'}
+                </p>
+                <Button
+                  variant="primary"
+                  autoFocus
+                  onClick={() => setAnswer({ moves: [] })}
+                >
+                  Show note
+                </Button>
+              </>
+            ) : (
+              <p className="text-dim">
+                {puzzle
+                  ? 'Play the whole line. The answer shows when you finish.'
+                  : mistake
+                    ? game?.played
+                      ? `${moveLabel(game.played)} was played here, the red arrow. Find a better move.`
+                      : 'A move went wrong here. Find a better one.'
+                    : 'Play the move you saved. Your note shows afterwards.'}
+              </p>
+            )}
+          </CardBody>
+        </Panel>
       ) : (
-        <SolveBoard
-          problem={
-            puzzle
-              ? { fen: puzzle.fen, moves: puzzle.moves, opponentStarts: true }
-              : { fen: card.fen, moves: [card.answer!] }
-          }
-          takeFocus={takeFocus}
-          retry={!!puzzle}
-          onEnd={({ played }) => setAnswer({ moves: played })}
-        />
-      )}
-
-      <div className="flex min-w-0 flex-col gap-[18px]">
-        {!answer ? (
+        <>
           <Panel>
             <CardHeader
               title={
-                recall
-                  ? 'What did you note here?'
-                  : puzzle
-                    ? 'A puzzle you missed'
-                    : 'Find the move'
+                puzzle
+                  ? 'The puzzle'
+                  : mistake
+                    ? 'The better move'
+                    : (note?.title ?? 'Untitled note')
               }
             />
-            <CardBody className="flex flex-col items-start gap-4">
-              {recall ? (
-                <>
-                  <p className="font-serif text-book">
-                    {note?.title ?? 'Untitled note'}
-                  </p>
-                  <Button
-                    variant="primary"
-                    autoFocus
-                    onClick={() => setAnswer({ moves: [] })}
-                  >
-                    Show note
-                  </Button>
-                </>
-              ) : (
+            <CardBody className="flex flex-col gap-3">
+              {!puzzle && answer.moves.length > 0 && (
+                <p>
+                  The move:{' '}
+                  <span className="font-mono font-semibold">
+                    {moveLabel(answer.moves.at(-1)!)}
+                  </span>
+                </p>
+              )}
+              {mistake && (
                 <p className="text-dim">
-                  {puzzle
-                    ? 'Play the whole line. The answer shows when you finish.'
-                    : 'Play the move you saved. Your note shows afterwards.'}
+                  The engine's choice:{' '}
+                  <span className="font-mono">{card.answer}</span>
+                  {card.alsoGood && (
+                    <>
+                      . About as good:{' '}
+                      <span className="font-mono">
+                        {card.alsoGood.join(', ')}
+                      </span>
+                    </>
+                  )}
+                </p>
+              )}
+              {game && (
+                <p className="text-meta text-muted-foreground">
+                  From{' '}
+                  <Link
+                    to="/analysis/$gameId"
+                    params={{ gameId: String(game.id) }}
+                    search={game.ply > 0 ? { ply: game.ply } : {}}
+                    className="text-primary underline"
+                  >
+                    {game.title}
+                  </Link>
+                </p>
+              )}
+              {puzzle && <PuzzleFacts puzzle={puzzle} />}
+              {note?.body && <NoteBody text={note.body} />}
+              {note?.source && (
+                <p className="text-meta text-muted-foreground">
+                  From{' '}
+                  <SourceLink
+                    source={note.source}
+                    className="text-primary underline"
+                  >
+                    {note.source.title}
+                  </SourceLink>
+                  {note.source.detail && `, ${note.source.detail}`}
                 </p>
               )}
             </CardBody>
           </Panel>
-        ) : (
-          <>
-            <Panel>
-              <CardHeader
-                title={puzzle ? 'The puzzle' : (note?.title ?? 'Untitled note')}
-              />
-              <CardBody className="flex flex-col gap-3">
-                {!puzzle && answer.moves.length > 0 && (
-                  <p>
-                    The move:{' '}
-                    <span className="font-mono font-semibold">
-                      {moveLabel(answer.moves.at(-1)!)}
-                    </span>
-                  </p>
-                )}
-                {puzzle && <PuzzleFacts puzzle={puzzle} />}
-                {note?.body && <NoteBody text={note.body} />}
-                {note?.source && (
-                  <p className="text-meta text-muted-foreground">
-                    From{' '}
-                    <SourceLink
-                      source={note.source}
-                      className="text-primary underline"
-                    >
-                      {note.source.title}
-                    </SourceLink>
-                    {note.source.detail && `, ${note.source.detail}`}
-                  </p>
-                )}
-              </CardBody>
-            </Panel>
-            <div>
-              <h2 className="mb-2 font-semibold">How well did you know it?</h2>
-              <GradeButtons
-                intervals={intervals}
-                // Stays off until the next card replaces this one.
-                disabled={grade.isPending || grade.isSuccess}
-                onGrade={(chosen) =>
-                  grade.mutate(
-                    { cardId: card.id, grade: chosen },
-                    {
-                      onError: () => toast("Your grade couldn't be saved."),
-                    },
-                  )
-                }
-              />
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          <div>
+            <h2 className="mb-2 font-semibold">How well did you know it?</h2>
+            <GradeButtons
+              intervals={intervals}
+              // Stays off until the next card replaces this one.
+              disabled={grade.isPending || grade.isSuccess}
+              onGrade={(chosen) =>
+                grade.mutate(
+                  { cardId: card.id, grade: chosen },
+                  {
+                    onError: () => toast("Your grade couldn't be saved."),
+                  },
+                )
+              }
+            />
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  if (recall) {
+    return (
+      <BoardLayout
+        board={
+          <Board
+            fen={card.fen}
+            orientation={fromFen(card.fen).turn}
+            shapes={answer && note?.shapes}
+            label="Position to recall"
+          />
+        }
+      >
+        {panels}
+      </BoardLayout>
+    );
+  }
+  return (
+    <SolveBoard
+      problem={
+        puzzle
+          ? { fen: puzzle.fen, moves: puzzle.moves, opponentStarts: true }
+          : { fen: card.fen, moves: [card.answer!], alsoGood: card.alsoGood }
+      }
+      before={game?.before}
+      mistake={game?.played?.uci}
+      takeFocus={takeFocus}
+      retry={!!puzzle}
+      onEnd={({ played }) => setAnswer({ moves: played })}
+    >
+      {panels}
+    </SolveBoard>
   );
 }

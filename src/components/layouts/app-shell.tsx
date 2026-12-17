@@ -48,7 +48,7 @@ export function AppShell({ children, studyDue }: AppShellProps) {
       <main
         id="main"
         tabIndex={-1}
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none"
       >
         {children}
       </main>

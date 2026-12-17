@@ -1,4 +1,9 @@
-export { useCardNote, useDueCards, useStudyDueCount } from './use-due-cards';
+export {
+  useCardGame,
+  useCardNote,
+  useDueCards,
+  useStudyDueCount,
+} from './use-due-cards';
 export { useGradeCard } from './use-grade-card';
 export {
   usePuzzleHistory,

@@ -24,6 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Playable: Story = { args: { movable: true } };
 export const FromBlack: Story = { args: { orientation: 'black' } };
+export const Reviewed: Story = { args: { badge: 'blunder' } };
 export const Mistake: Story = { args: { highlight: 'mistake' } };
 export const Hint: Story = {
   args: {

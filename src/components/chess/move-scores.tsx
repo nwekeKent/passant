@@ -41,7 +41,7 @@ export function MoveScores({ moves, number, player, onPlay }: MoveScoresProps) {
         <span className="w-10 text-right">Games</span>
         <span className="min-w-0 flex-1">{player} won · drew · lost</span>
       </div>
-      <ul className="max-h-[min(360px,45dvh)] overflow-y-auto pb-2">
+      <ul className="relative max-h-[min(360px,45dvh)] overflow-y-auto pb-2">
         {moves.map((move) => (
           <li key={move.san}>
             <button

@@ -51,6 +51,23 @@
   background: var(--sq-selected);
 }
 
+/* Arrows are faded. The one for a move that went wrong has to stand out. */
+.passant-board .cg-shapes:has([stroke='var(--mark-blunder)']) {
+  opacity: 0.9;
+}
+
+/* Numbers on the engine's arrows. */
+.passant-board .cg-custom-svgs text {
+  fill: var(--on-engine-arrow);
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+.passant-board .cg-custom-svgs circle {
+  fill-opacity: 1;
+  stroke: var(--on-engine-arrow);
+  stroke-opacity: 1;
+}
+
 /* Coordinates sit in the gutter the Board component leaves around itself. */
 .passant-board .cg-wrap coords {
   font-family: var(--font-mono, monospace);

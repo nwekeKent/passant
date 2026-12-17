@@ -73,6 +73,14 @@
   --color-ok: var(--ok);
   --color-error: var(--error);
   --color-info: var(--info);
+  --color-inaccuracy: var(--inaccuracy);
+  --color-mistake: var(--mistake);
+  --color-blunder: var(--blunder);
+  --color-mark-inaccuracy: var(--mark-inaccuracy);
+  --color-mark-mistake: var(--mark-mistake);
+  --color-mark-blunder: var(--mark-blunder);
+  --color-on-mark: var(--on-mark);
+  --color-on-mark-blunder: var(--on-mark-blunder);
   --color-swatch-orange: var(--swatch-orange);
   --color-swatch-ink: var(--info);
   --color-swatch-green: var(--ok);
@@ -126,9 +134,20 @@
   --ok: #38704a;
   --error: #a8413a;
   --info: #3a6687;
+  --inaccuracy: #75661a;
+  --mistake: #8a5200;
+  --blunder: #b8261b;
   --board-light: #f0e3c8;
   --board-dark: #b88a62;
   --piece-outline: #3b352d;
+  /* The board is wood in both themes, so these don't change either. */
+  --engine-arrow: #28567c;
+  --on-engine-arrow: #fffdf8;
+  --mark-inaccuracy: #f7e08c;
+  --mark-mistake: #f5b301;
+  --mark-blunder: #dc2f22;
+  --on-mark: #2a2620;
+  --on-mark-blunder: #ffffff;
   --sq-last-move: color-mix(in srgb, var(--accent) 34%, transparent);
   --sq-mistake: color-mix(in srgb, var(--error) 34%, transparent);
   --sq-hint: color-mix(in srgb, var(--info) 42%, transparent);
@@ -170,6 +189,9 @@
   --ok: #86be8f;
   --error: #e8877b;
   --info: #8db4d3;
+  --inaccuracy: #f0dc82;
+  --mistake: #f7b91c;
+  --blunder: #ff7566;
   --board-light: #d8c6a5;
   --board-dark: #9a7350;
   --piece-outline: #2a2620;

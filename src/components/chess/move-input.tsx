@@ -8,7 +8,10 @@ type MoveInputProps = {
   onMove: (move: string) => string | undefined;
 };
 
-/** Play a move by typing it, for anyone not using a pointer. */
+/**
+ * Play a move by typing it, for anyone not using a pointer. Out of sight until
+ * it's reached with Tab.
+ */
 export function MoveInput({ onMove }: MoveInputProps) {
   const id = useId();
   const [value, setValue] = useState('');
@@ -16,7 +19,7 @@ export function MoveInput({ onMove }: MoveInputProps) {
 
   return (
     <form
-      className="flex flex-wrap items-center gap-2"
+      className="sr-only flex-wrap items-center gap-2 focus-within:not-sr-only focus-within:flex"
       onSubmit={(event) => {
         event.preventDefault();
         const move = value.trim();

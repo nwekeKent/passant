@@ -10,6 +10,7 @@ import {
 import { parsePgn } from '@/lib/chess/pgn';
 
 import { MoveList } from './move-list';
+import type { MoveMark } from './move-token';
 import { VariationPath } from './variation-path';
 
 const [{ tree: book }] = parsePgn(
@@ -29,7 +30,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function Demo({ start }: { start: NodeId }) {
+const marks = new Map<string, MoveMark>([
+  [mainLine(tree)[3].id, 'inaccuracy'],
+  [mainLine(tree)[6].id, 'mistake'],
+  [mainLine(tree)[11].id, 'blunder'],
+]);
+
+function Demo({ start, marked }: { start: NodeId; marked?: boolean }) {
   const [id, setId] = useState(start);
   return (
     <div className="max-w-96 rounded-lg border border-line bg-card p-3">
@@ -38,6 +45,7 @@ function Demo({ start }: { start: NodeId }) {
         currentId={id}
         onSelect={setId}
         onDelete={() => {}}
+        marks={marked ? marks : undefined}
       />
       <VariationPath
         tree={tree}
@@ -55,4 +63,8 @@ export const OnTheMainLine: Story = {
 
 export const InANestedVariation: Story = {
   render: () => <Demo start={bb5.children[1].children[1].id} />,
+};
+
+export const Reviewed: Story = {
+  render: () => <Demo start={mainLine(tree)[4].id} marked />,
 };

@@ -66,7 +66,7 @@ export function ReadResults({
         ref={list}
         tabIndex={-1}
         aria-label="What was read"
-        className="max-h-[min(620px,65dvh)] divide-y divide-line-soft overflow-y-auto focus:outline-none"
+        className="relative max-h-[min(620px,65dvh)] divide-y divide-line-soft overflow-y-auto focus:outline-none"
       >
         {rows.map((row) => (
           <StatusRow

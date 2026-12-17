@@ -31,7 +31,9 @@ export function PageHeader({
         <h1 className="text-title font-semibold">{title}</h1>
       </div>
       {actions && (
-        <div className="ml-auto flex items-center gap-2">{actions}</div>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          {actions}
+        </div>
       )}
     </header>
   );
