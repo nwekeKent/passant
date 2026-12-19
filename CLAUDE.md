@@ -13,6 +13,7 @@ Read these before writing code:
 | `docs/ARCHITECTURE.md` | Folder layout, routes, Dexie schema, chess core, **notation parser**, EPUB pipeline, services, engine |
 | `docs/FEATURES.md` | Behaviour and acceptance criteria for every feature, by ID |
 | `docs/ROADMAP.md` | Phased build plan. **Work through it in order.** |
+| `docs/improvements.md` | Ideas, gaps found while building, and tidying for later. Add to it when you notice one |
 | Wireframe canvas | "Passant — Chess Study App Wireframes" (visual reference; the design system wins on conflicts) |
 
 ## Template

@@ -78,4 +78,4 @@ Done first, by request: **Lichess import** (G1), **preparing for an opponent** (
 7. **Tag/book drills** (S3), **search** (N3), **export to Lichess study** (L1).
 
 ## Later
-See the "Later" list at the end of `FEATURES.md`.
+See the "Later" list at the end of `FEATURES.md`. Smaller ideas, gaps found while building, and tidying are in `improvements.md`.
