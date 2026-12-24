@@ -22,7 +22,7 @@ export function PieceImage({
 }) {
   return (
     <span
-      className="cg-wrap [&_piece]:size-full"
+      className="cg-wrap [&_piece]:size-full!"
       dangerouslySetInnerHTML={{
         __html: `<piece class="${ROLES[piece]} ${color}"></piece>`,
       }}

@@ -141,8 +141,8 @@ export function BoardEditor({ value, onChange }: BoardEditorProps) {
                   aria-pressed={tool === value}
                   onClick={() => setTool(tool === value ? 'move' : value)}
                   className={cn(
-                    'passant-board size-11 rounded-md border border-transparent hover:bg-raised',
-                    tool === value && 'border-primary bg-selection',
+                    'passant-board size-11 rounded-md bg-board-light hover:bg-board-dark',
+                    tool === value && 'bg-board-dark ring-2 ring-primary',
                   )}
                 >
                   <PieceImage piece={letter} color={color} />
