@@ -48,7 +48,7 @@ export function PromotionPicker({
             type="button"
             aria-label={role}
             onClick={() => onPick(id)}
-            className="passant-board size-14 rounded-md hover:bg-selection"
+            className="passant-board size-14 rounded-md bg-board-light hover:bg-board-dark"
           >
             <PieceImage piece={id} color={color} />
           </button>
